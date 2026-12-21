@@ -183,10 +183,10 @@ a { color: inherit; text-decoration: none; }
 .filter .count { font-size: 15px; font-weight: 500; height: 11px; opacity: 0.6; } /* Geist Mono Medium */
 
 /* ---------- Apps menu (Figma frame 12) ----------
-   260 × 180 box: orange close button (41) on top, notched panel (260 × 159) under it,
-   bottom edge 12px above the button. Rows: 228 wide, 16px in, 22px below the panel top, 10px tall, 25px apart, no markers. */
+   264 × 183 box: orange close button (41) on top, notched panel (264 × 162) under it,
+   bottom edge 12px above the button. Rows: 228 wide, 18px in, 20px below the panel top, 11px tall, 26px apart, 15px text. */
 .menu {
-  position: fixed; left: 50%; bottom: 83px; width: 260px; height: 180px; margin-left: -130px;
+  position: fixed; left: 50%; bottom: 83px; width: 264px; height: 183px; margin-left: -132px;
   z-index: 6; pointer-events: none; visibility: hidden;
   transform-origin: 50% 100%;
   opacity: 0; transform: translate3d(0, 14px, 0) scale(0.94);
@@ -213,8 +213,8 @@ a { color: inherit; text-decoration: none; }
 .menu-close svg { display: block; transition: transform 0.25s var(--ease-smooth); }
 .menu-close:hover svg { transform: rotate(90deg); }
 .menu-rows {
-  position: absolute; left: 16px; top: 43px; width: 228px;
-  list-style: none; display: flex; flex-direction: column; gap: 25px;
+  position: absolute; left: 18px; top: 41px; width: 228px;
+  list-style: none; display: flex; flex-direction: column; gap: 26px;
 }
 .menu-rows li {
   opacity: 0; transform: translate3d(0, 8px, 0);
@@ -230,11 +230,11 @@ a { color: inherit; text-decoration: none; }
 .menu-rows li:nth-child(3) { --r: 2; }
 .menu-rows li:nth-child(4) { --r: 3; }
 .row {
-  width: 100%; height: 10px; display: flex; align-items: center; justify-content: space-between;
-  font-family: var(--mono); font-size: 14px; font-weight: 400; text-transform: uppercase;
+  width: 100%; height: 11px; display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--mono); font-size: 15px; font-weight: 400; text-transform: uppercase;
   color: rgba(250, 250, 250, 0.6); transition: color 0.2s ease;
 }
-.row .t { height: 10px; }
+.row .t { height: 11px; }
 .row:hover { color: rgba(250, 250, 250, 0.85); }
 .row.on { color: var(--light); font-weight: 500; }
 
