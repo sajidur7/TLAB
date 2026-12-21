@@ -7,8 +7,6 @@
   --accent: #f84620;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
-  --card-w: 559px;
-  --card-h: 258px;
   --font: "Duplet", "Outfit", system-ui, sans-serif;
 }
 
@@ -30,7 +28,10 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
-/* ---------- Grid lines ---------- */
+/* Figma text boxes are trimmed to the cap height (16px text = 11px box) */
+.t { display: inline-block; line-height: 1; text-box: trim-both cap alphabetic; }
+
+/* ---------- Grid lines (x = 40, 440, 1000, 1400 on a 1440 frame) ---------- */
 .lines { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .lines span {
   position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line);
@@ -58,58 +59,43 @@ a { color: inherit; text-decoration: none; }
 }
 .logo svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .logo path { transform-box: fill-box; transform-origin: 50% 50%; }
-.logo .wm-t, .logo .wm-lab { transition: transform 0.7s var(--ease-in-out); }
-.logo .wm-t path { transition: fill 0.5s ease; }
-.logo .wm-lab path { transition: fill 0.5s ease; }
+.logo .wm-t, .logo .wm-lab { transition: transform 0.8s var(--ease-in-out); }
+.logo .wm-t path, .logo .wm-lab path { transition: fill 0.5s ease; }
 .collapsed .logo .wm-t { transform: translateX(74.7px); }
 .collapsed .logo .wm-lab { transform: translateX(-106.9px); }
 .collapsed .logo .wm-t path { fill: var(--ink); }
 .collapsed .logo .wm-lab path { fill: var(--accent); }
 
-/* letters enter */
-.logo path { opacity: 0; transform: translateY(14px); }
+/* letters melt in (the goo filter is driven from main.js) */
+.logo path { opacity: 0; }
 .revealed .logo path {
-  opacity: 1; transform: none;
-  transition: opacity 0.5s ease, transform 0.6s var(--ease-out), fill 0.5s ease;
-  transition-delay: calc(var(--i) * 35ms);
+  opacity: 1;
+  transition: opacity 0.7s ease, fill 0.5s ease;
+  transition-delay: calc(var(--i) * 30ms);
 }
-/* middle letters fold away */
+/* middle letters melt away into T + LAB */
 .collapsed .logo .wm-mid path {
-  opacity: 0; transform: translateY(-10px) scaleX(0.4);
-  transition: opacity 0.3s ease, transform 0.45s var(--ease-in-out);
-  transition-delay: calc(var(--d) * 22ms);
+  opacity: 0; transform: scale(0.6);
+  transition: opacity 0.45s ease, transform 0.6s var(--ease-in-out);
+  transition-delay: calc(var(--d) * 20ms);
 }
 
-/* View toggle */
-.toggle {
-  position: absolute; left: 0; top: 0;
-  display: flex; padding: 2px; background: var(--ink); border-radius: 20px;
+/* Nav: column at top 30 / right 40, 24px apart.
+   Active item: 8px dot, 8px gap. Others: 7px dot in the page colour, 6px gap. */
+.nav {
+  position: absolute; right: 0; top: 0; width: 115px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 24px;
 }
-.toggle button {
-  position: relative; z-index: 1; width: 80px; height: 36px;
-  color: var(--light); transition: color 0.35s ease;
-}
-.toggle button[aria-pressed="true"] { color: var(--ink); }
-.toggle .thumb {
-  position: absolute; top: 2px; left: 2px; width: 80px; height: 36px;
-  background: var(--light); border-radius: 20px;
-  transition: transform 0.45s var(--ease-in-out);
-}
-.toggle[data-view="list"] .thumb { transform: translateX(80px); }
-
-/* Nav */
-.nav { position: absolute; right: 0; top: 0; display: flex; flex-direction: column; gap: 24px; }
 .nav a {
   display: flex; align-items: center; gap: 6px;
-  text-transform: uppercase; color: var(--muted); transition: color 0.25s ease;
+  font-size: 16px; text-transform: uppercase; color: var(--muted);
+  transition: color 0.25s ease;
 }
 .nav a::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent); transform: scale(0); transition: transform 0.3s var(--ease-out);
+  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--bg);
 }
-.nav a:hover, .nav a[aria-current="page"] { color: var(--ink); }
-.nav a[aria-current="page"]::before { transform: scale(1); }
-.nav a:hover::before { transform: scale(0.7); }
+.nav a[aria-current="page"] { gap: 8px; color: var(--ink); }
+.nav a[aria-current="page"]::before { width: 8px; height: 8px; background: var(--accent); }
 
 /* UI entrance */
 .fade { opacity: 0; transform: translateY(-8px); }
@@ -122,53 +108,27 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Stage (cards) ---------- */
 .stage { position: fixed; inset: 0; z-index: 1; touch-action: none; }
 .stack {
-  position: absolute; left: 50%; top: 96px;
-  width: 559px; height: 645px;
+  position: absolute; left: 50%; top: 142px;
+  width: 559px; height: 650px; margin-left: -279.5px;
   transform-origin: 50% 0;
-  opacity: 0;
-  transition: opacity 0.5s ease;
 }
-.ready .stack { opacity: 1; }
 .card {
-  position: absolute; left: 50%; top: 0;
-  width: 559px; height: 258px; border-radius: 24px; overflow: hidden;
-  display: grid; place-items: center;
+  position: absolute; left: 0; top: 0;
+  width: 559px; height: 260px;
   transform-origin: 50% 0;
   backface-visibility: hidden;
   will-change: transform, opacity;
+  opacity: 0;
   cursor: pointer;
   user-select: none; -webkit-user-select: none;
 }
-.card .content { width: 100%; display: grid; place-items: center; }
-.card .logo-img { width: min(325px, 58%); height: auto; display: block; pointer-events: none; }
-.card .soon { text-align: center; }
-.card .soon b { display: block; font-size: 32px; letter-spacing: -0.02em; margin-bottom: 12px; }
-.card .soon span { font-size: 13px; text-transform: uppercase; opacity: 0.7; }
-.card .tag {
-  position: absolute; left: 20px; top: 18px; font-size: 12px; text-transform: uppercase;
-  display: flex; align-items: center; gap: 6px;
+.card .lift {
+  width: 100%; height: 100%; border-radius: 24px; overflow: hidden;
+  display: grid; place-items: center;
 }
-.card .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.card .logo-img { width: 328.8px; height: 60px; display: block; pointer-events: none; }
 
-/* ---------- List view ---------- */
-.list {
-  position: absolute; left: 50%; top: 50%; width: min(559px, calc(100vw - 48px));
-  transform: translate(-50%, -30%);
-  display: flex; flex-direction: column; opacity: 0; pointer-events: none;
-  transition: opacity 0.4s ease, transform 0.6s var(--ease-out);
-}
-.list a {
-  display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px;
-  padding: 18px 4px; border-bottom: 1px solid #dcdcdc; font-size: 20px;
-}
-.list a:first-child { border-top: 1px solid #dcdcdc; }
-.list .sw { width: 14px; height: 14px; border-radius: 4px; }
-.list .st { font-size: 12px; text-transform: uppercase; color: var(--muted); }
-.list a:hover .st { color: var(--ink); }
-[data-view="list"] .list { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }
-.ready [data-view="list"] .stack { opacity: 0; pointer-events: none; }
-
-/* ---------- Filter pill ---------- */
+/* ---------- Filter pill: 200 × 40, bottom 40, 15px side padding ---------- */
 .filter {
   position: fixed; left: 50%; bottom: 40px; width: 200px; height: 40px; margin-left: -100px;
   background: var(--accent); color: var(--light); border-radius: 20px;
@@ -180,9 +140,9 @@ a { color: inherit; text-decoration: none; }
   opacity: 1; transform: none;
   transition: opacity 0.6s ease 0.5s, transform 0.8s var(--ease-out) 0.5s;
 }
-.filter .lbl { display: flex; align-items: center; gap: 6px; }
-.filter .lbl::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--light); }
-.filter .count { font-size: 12px; }
+.filter .lbl { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.filter .lbl::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--light); }
+.filter .count { font-size: 14px; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
@@ -192,10 +152,8 @@ a { color: inherit; text-decoration: none; }
   .lines span:nth-child(1) { left: 16px; }
   .lines span:nth-child(4) { right: 16px; }
   .header { top: 20px; left: 24px; right: 24px; }
-  .toggle { top: 64px; }
-  .toggle button, .toggle .thumb { width: 64px; height: 30px; font-size: 13px; }
-  .toggle[data-view="list"] .thumb { transform: translateX(64px); }
-  .nav { top: 64px; flex-direction: column; gap: 10px; font-size: 12px; }
+  .nav { top: 64px; gap: 12px; width: auto; }
+  .nav a { font-size: 12px; }
   .filter { bottom: 24px; }
 }
 
