@@ -1,6 +1,5 @@
 :root {
   --bg: #ededed;
-  --line: #e1e1e1;
   --ink: #170400;
   --muted: #838383;
   --light: #fafafa;
@@ -33,19 +32,6 @@ a { color: inherit; text-decoration: none; }
 
 /* Figma text boxes are trimmed to the cap height and rounded to 11px */
 .t { display: inline-block; height: 11px; line-height: 1; text-box: trim-both cap alphabetic; }
-
-/* ---------- Grid lines (x = 40, 440, 1000, 1400 on a 1440 frame) ---------- */
-.lines { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-.lines span {
-  position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line);
-  transform-origin: top; transform: scaleY(0);
-  transition: transform 1.1s var(--ease-in-out);
-}
-.lines span:nth-child(1) { left: 40px; }
-.lines span:nth-child(2) { left: calc(50% - 280px); transition-delay: 0.08s; }
-.lines span:nth-child(3) { left: calc(50% + 280px); transition-delay: 0.16s; }
-.lines span:nth-child(4) { right: 40px; transition-delay: 0.24s; }
-.ready .lines span { transform: scaleY(1); }
 
 /* ---------- Header ---------- */
 .header {
@@ -243,9 +229,6 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
-  .lines span:nth-child(2), .lines span:nth-child(3) { display: none; }
-  .lines span:nth-child(1) { left: 16px; }
-  .lines span:nth-child(4) { right: 16px; }
   .header { top: 20px; left: 24px; right: 24px; }
   .toggle { top: 64px; }
   .nav { top: 64px; gap: 12px; }
