@@ -166,7 +166,7 @@ a { color: inherit; text-decoration: none; }
 .filter { font-family: var(--mono); font-weight: 600; }
 .filter .lbl { display: flex; align-items: center; gap: 6px; font-size: 16px; }
 .filter .lbl::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--light); }
-.filter .count { font-size: 14px; font-weight: 500; height: 10px; } /* Geist Mono Medium */
+.filter .count { font-size: 15px; font-weight: 500; height: 11px; } /* Geist Mono Medium */
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
