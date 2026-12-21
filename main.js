@@ -52,10 +52,13 @@
   T.total = Math.max(T.leaveT0 + T.leaveDur, T.enterEnd, T.settle);
   void goneAt;
 
-  // Card is 559 × 260 (Figma). Reference offsets are for a 300-tall card.
-  const CARD_H = 260;
+  // Card is 559 × 300 (Figma frames 9/10), the same height the reference offsets are built for.
+  const CARD_H = 300;
   const KH = CARD_H / 300;
-  const Q = [450, 300, 180, 90, 30, 0].map((v) => v * KH); // top of each slot
+  // Slot tops: the reference spacing, compressed so the deepest card stays at y 142 (clear of the logo)
+  // while the full-size front card sits where Figma puts it (512–812 on a 1024-tall screen).
+  const QK = 370 / 450;
+  const Q = [450, 300, 180, 90, 30, 0].map((v) => v * QK); // top of each slot
   const SC = [440, 396, 352, 308, 264, 220].map((v) => v / 440); // scale of each slot
   const SLOTS = Q.length; // 6 visible
   const LAST = SLOTS - 1;
@@ -196,27 +199,15 @@
     if (fxOn !== el) { if (fxOn) fxOn.style.filter = "none"; el.style.filter = "url(#wm-goo)"; fxOn = el; }
   }
 
-  const wm = { vel: 0, hover: 0, near: 0, pPrev: 0 };
-  if (!coarse) {
-    addEventListener("pointermove", (e) => {
-      const r = logo.getBoundingClientRect();
-      const a = (e.clientX - (r.left + r.width / 2)) / (130.7 / 2 + 140);
-      const o = (e.clientY - (r.top + r.height / 2)) / (r.height / 2 + 110);
-      wm.near = body.classList.contains("ready") ? 1 - smooth(0, 1, Math.hypot(a, o)) : 0;
-    }, { passive: true });
-    document.addEventListener("pointerleave", () => { wm.near = 0; });
-  }
+  // LAB blurs only with scroll speed; hovering the logo does nothing.
+  const wm = { vel: 0, pPrev: 0 };
   function wordmarkTick(dt, p) {
     let n = p - wm.pPrev;
     wm.pPrev = p;
     if (Math.abs(n) > 3) n = 0;
     const i = dt > 0 ? Math.abs(n) / dt : 0;
     wm.vel += (i - wm.vel) * (1 - Math.exp(-dt / (i > wm.vel ? 0.08 : 0.22)));
-    const a = reduced ? 0 : wm.near;
-    wm.hover += (a - wm.hover) * (1 - Math.exp(-dt / (a > wm.hover ? 0.16 : 0.45)));
-    const c = reduced ? 0 : smooth(3.4, 8.5, wm.vel);
-    const l = wm.hover * 1.75;
-    goo(Math.max(c, l), l > c);
+    goo(reduced ? 0 : smooth(3.4, 8.5, wm.vel), false);
   }
 
   // ---------- Frame loop ----------
@@ -265,6 +256,15 @@
 
   addEventListener("keydown", (e) => {
     if (!dealt) return;
+    // Inside the apps menu, arrows move between rows and space/enter press buttons as usual.
+    if (e.target instanceof Element && e.target.closest(".menu, .filter")) {
+      const rs = [...document.querySelectorAll(".menu .row")], i = rs.indexOf(document.activeElement);
+      if (i >= 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        rs[(i + (e.key === "ArrowDown" ? 1 : rs.length - 1)) % rs.length].focus();
+      }
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); userInput(); queueStep(1); }
     if (e.key === "ArrowUp") { e.preventDefault(); userInput(); queueStep(-1); }
   });
@@ -289,11 +289,11 @@
     });
   });
 
-  // ---------- Fit: front card sits where Figma puts it (bottom at 792 of 1024) ----------
+  // ---------- Fit: front card sits where Figma puts it (bottom at 812 of 1024) ----------
   function fit() {
     const mobile = innerWidth < 760;
     const topMin = mobile ? 150 : 96;
-    const frontBottom = Math.min(innerHeight * (792 / 1024), innerHeight - (mobile ? 90 : 100));
+    const frontBottom = Math.min(innerHeight * (812 / 1024), innerHeight - (mobile ? 90 : 100));
     const u = Math.min(1, (frontBottom - topMin) / STACK_H, (innerWidth - 32) / 559);
     const top = frontBottom - STACK_H * u;
     stack.style.top = `${top.toFixed(1)}px`;
@@ -302,6 +302,33 @@
   }
   addEventListener("resize", fit);
   fit();
+
+  // ---------- Apps menu: pops up out of the button, closes the same way ----------
+  const pill = document.querySelector(".filter");
+  const pillLabel = pill.querySelector(".lbl .t");
+  const menu = document.getElementById("apps-menu");
+  const rows = [...menu.querySelectorAll(".row")];
+  function setMenu(open) {
+    if (menu.classList.contains("open") === open) return;
+    menu.classList.toggle("open", open);
+    menu.setAttribute("aria-hidden", String(!open));
+    pill.setAttribute("aria-expanded", String(open));
+    if (open) (menu.querySelector(".row.on") || rows[0]).focus({ preventScroll: true });
+  }
+  pill.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+  menu.querySelector(".menu-close").addEventListener("click", () => { setMenu(false); pill.focus({ preventScroll: true }); });
+  rows.forEach((r) => r.addEventListener("click", () => {
+    rows.forEach((o) => { o.classList.toggle("on", o === r); o.setAttribute("aria-checked", String(o === r)); });
+    pillLabel.textContent = r.dataset.label.toUpperCase();
+    countEl.textContent = r.querySelector(".n").textContent;
+    setTimeout(() => { setMenu(false); pill.focus({ preventScroll: true }); }, 160); // let the pick register, then close
+  }));
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); pill.focus({ preventScroll: true }); }
+  });
+  addEventListener("pointerdown", (e) => {
+    if (menu.classList.contains("open") && !menu.contains(e.target) && !pill.contains(e.target)) setMenu(false);
+  });
 
   // ---------- Intro: wordmark melts in → TLAB → moves to the top → cards deal in ----------
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -315,11 +342,10 @@
       for (let t = 0; t < SLOTS; t++) {
         cards[t].querySelector(".lift").animate(
           [
-            { transform: "translateY(46px) scale(.97)", opacity: 0, filter: "blur(10px)", offset: 0 },
-            { opacity: 1, offset: 0.38 },
-            { transform: "none", opacity: 1, filter: "blur(0px)", offset: 1 },
+            { transform: "translate3d(0,60px,0) scale(.97)", opacity: 0 },
+            { transform: "none", opacity: 1 },
           ],
-          { duration: 640, delay: (SLOTS - 1 - t) * 45, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }
+          { duration: 900, delay: (SLOTS - 1 - t) * 60, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }
         );
       }
     }
@@ -373,7 +399,7 @@
     logo.animate([{ transform: from }, { transform: "none" }], {
       duration: 1100, easing: "cubic-bezier(.65,0,.35,1)",
     });
-    await wait(650);
+    await wait(950); // start everything else once the logo has (all but) landed
     if (skipped) return;
     skipped = true;
     body.classList.add("ready");
