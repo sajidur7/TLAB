@@ -365,10 +365,15 @@
     introGoo = { t0: performance.now(), ms: 900, fn: (x) => Math.sin(Math.PI * x) };
     await wait(950);
     if (skipped) return;
-    logo.style.transition = "transform 1s var(--ease-in-out)";
+    // Rise to the top: a pure transform animation (runs on the compositor), no filter while moving.
+    introGoo = null;
+    goo(0);
+    const from = logo.style.transform;
     logo.style.transform = "none";
-    introGoo = { t0: performance.now(), ms: 1000, fn: (x) => 0.55 * Math.sin(Math.PI * x) };
-    await wait(550);
+    logo.animate([{ transform: from }, { transform: "none" }], {
+      duration: 1100, easing: "cubic-bezier(.65,0,.35,1)",
+    });
+    await wait(650);
     if (skipped) return;
     skipped = true;
     body.classList.add("ready");
