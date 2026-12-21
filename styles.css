@@ -88,6 +88,19 @@ a { color: inherit; text-decoration: none; }
   transition-delay: calc(var(--d) * 20ms);
 }
 
+/* GRID / LIST toggle (Figma frame 4: 164 × 40 at 40,30; display only for now) */
+.toggle {
+  position: absolute; left: 0; top: 0;
+  display: flex; padding: 2px; background: var(--ink); border-radius: 20px;
+  pointer-events: none;
+}
+.toggle .opt {
+  width: 80px; height: 36px; border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--light);
+}
+.toggle .opt.on { background: var(--light); color: var(--ink); }
+
 /* Nav: column at top 30 / right 40, 24px apart.
    Active item: 8px dot, 8px gap. Others: 7px dot in the page colour, 6px gap. */
 .nav {
@@ -160,6 +173,7 @@ a { color: inherit; text-decoration: none; }
   .lines span:nth-child(1) { left: 16px; }
   .lines span:nth-child(4) { right: 16px; }
   .header { top: 20px; left: 24px; right: 24px; }
+  .toggle { top: 64px; }
   .nav { top: 64px; gap: 12px; width: auto; }
   .nav a { font-size: 12px; }
   .filter { bottom: 24px; }
