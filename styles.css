@@ -174,7 +174,7 @@ a { color: inherit; text-decoration: none; }
    283 × 228 box: orange close button (41) on top, notched panel (283 × 207) under it,
    bottom edge 12px above the button. Rows: 243 wide, 20px in, 22px below the panel top, 11px tall, 27px apart, 15px text. */
 .menu {
-  position: fixed; left: 50%; bottom: 103px; width: 283px; height: 228px; margin-left: -141px;
+  position: fixed; left: 50%; bottom: 103px; width: 283px; height: 238px; margin-left: -141px;
   z-index: 6; pointer-events: none; visibility: hidden;
   transform-origin: 50% 100%;
   opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96);
@@ -187,9 +187,9 @@ a { color: inherit; text-decoration: none; }
   /* opening: a soft glide up out of the button, no overshoot */
   transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
 }
-.menu-panel { position: absolute; left: 0; top: 21px; display: block; }
+.menu-panel { position: absolute; left: 0; top: 31px; display: block; }
 .menu-close {
-  position: absolute; left: 121px; top: 0; width: 41px; height: 41px; border-radius: 100px;
+  position: absolute; left: 111px; top: 0; width: 61px; height: 61px; border-radius: 100px;
   background: var(--accent); display: grid; place-items: center;
   transform: scale(0.6) rotate(-45deg); opacity: 0;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
@@ -201,7 +201,7 @@ a { color: inherit; text-decoration: none; }
 .menu-close svg { display: block; transition: transform 0.25s var(--ease-smooth); }
 .menu-close:hover svg { transform: rotate(90deg); }
 .menu-rows {
-  position: absolute; left: 20px; top: 43px; width: 243px;
+  position: absolute; left: 20px; top: 53px; width: 243px;
   list-style: none; display: flex; flex-direction: column; gap: 27px;
 }
 .menu-rows li {
