@@ -10,7 +10,7 @@
   // ---------- Products (edit this list to add more) ----------
   const products = [
     { name: "Stashbar", color: "#E4F222", logo: "stashbar.svg" },
-    { name: "Product 02", color: "#170400" },
+    { name: "Product 02", color: "#141414" },
     { name: "Product 03", color: "#838383" },
     { name: "Product 04", color: "#D9D9D9" },
   ];
