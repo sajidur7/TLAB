@@ -103,11 +103,11 @@ a { color: inherit; text-decoration: none; }
 .toggle .opt { font-weight: 500; }            /* LIST: Geist Medium */
 .toggle .opt.on { background: var(--light); color: var(--ink); font-weight: 600; } /* GRID: Geist SemiBold */
 
-/* Nav: right-aligned column at top 30 / right 40 (Figma x 1287–1400), rows 24px apart.
+/* Nav: right-aligned column at top 30 / right 40 (Figma x 1281–1400), rows 26px apart.
    Active item: Semibold, 8px orange dot, 8px gap. Others: Regular, 7px dot in the page colour, 6px gap. */
 .nav {
   position: absolute; right: 0; top: 0;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 24px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 26px;
 }
 .nav a {
   display: flex; align-items: center; gap: 6px;
