@@ -57,24 +57,32 @@ a { color: inherit; text-decoration: none; }
   display: block; z-index: 20;
   will-change: transform;
 }
-.logo svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.logo path { transform-box: fill-box; transform-origin: 50% 50%; }
-.logo .wm-t, .logo .wm-lab { transition: transform 0.8s var(--ease-in-out); }
-.logo .wm-t path, .logo .wm-lab path { transition: fill 0.5s ease; }
-.collapsed .logo .wm-t { transform: translateX(74.7px); }
-.collapsed .logo .wm-lab { transform: translateX(-106.9px); }
-.collapsed .logo .wm-t path { fill: var(--ink); }
-.collapsed .logo .wm-lab path { fill: var(--accent); }
+.logo svg { overflow: visible; display: block; }
+.logo .wm-intro { width: 100%; height: 100%; transition: opacity 0.25s ease; }
+/* Final logo = the Figma TLAB vector (node 4:360) as exported, 130.7 × 40 at x 655 */
+.logo .wm-final {
+  position: absolute; left: 74.67px; top: 0; width: 131px; height: 40px;
+  opacity: 0; transition: opacity 0.25s ease;
+}
+.settled .logo .wm-final { opacity: 1; }
+.settled .logo .wm-intro { opacity: 0; }
+.wm-intro path { transform-box: fill-box; transform-origin: 50% 50%; }
+.wm-intro .wm-t, .wm-intro .wm-lab { transition: transform 0.8s var(--ease-in-out); }
+.wm-intro .wm-t path, .wm-intro .wm-lab path { transition: fill 0.5s ease; }
+.collapsed .wm-intro .wm-t { transform: translateX(var(--tx-t, 74.7px)); }
+.collapsed .wm-intro .wm-lab { transform: translateX(var(--tx-lab, -106.9px)); }
+.collapsed .wm-intro .wm-t path { fill: var(--ink); }
+.collapsed .wm-intro .wm-lab path { fill: var(--accent); }
 
 /* letters melt in (the goo filter is driven from main.js) */
-.logo path { opacity: 0; }
-.revealed .logo path {
+.wm-intro path { opacity: 0; }
+.revealed .wm-intro path {
   opacity: 1;
   transition: opacity 0.7s ease, fill 0.5s ease;
   transition-delay: calc(var(--i) * 30ms);
 }
 /* middle letters melt away into T + LAB */
-.collapsed .logo .wm-mid path {
+.collapsed .wm-intro .wm-mid path {
   opacity: 0; transform: scale(0.6);
   transition: opacity 0.45s ease, transform 0.6s var(--ease-in-out);
   transition-delay: calc(var(--d) * 20ms);
