@@ -3,220 +3,334 @@
   const logo = document.querySelector(".logo");
   const stage = document.querySelector(".stage");
   const stack = document.querySelector(".stack");
-  const list = document.querySelector(".list");
-  const toggle = document.querySelector(".toggle");
   const countEl = document.querySelector(".filter .count");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarse = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
   // ---------- Products (edit this list to add more) ----------
   const products = [
-    { name: "Stashbar", status: "Live", color: "#E4F222", ink: "#170400", logo: "stashbar.svg" },
-    { name: "Next drop", status: "Coming soon", color: "#170400", ink: "#FAFAFA" },
-    { name: "Experiment 02", status: "In the lab", color: "#F84620", ink: "#FAFAFA" },
-    { name: "Experiment 03", status: "In the lab", color: "#FAFAFA", ink: "#170400" },
+    { name: "Stashbar", color: "#E4F222", logo: "stashbar.svg" },
+    { name: "Product 02", color: "#170400" },
+    { name: "Product 03", color: "#838383" },
+    { name: "Product 04", color: "#D9D9D9" },
   ];
-  countEl.textContent = `(${products.length})`;
+  countEl.textContent = String(products.length).padStart(2, "0");
 
-  // ---------- Stack geometry ----------
-  // Card is 559 × 258 (from Figma). Depth keyframes follow the reference:
-  // each step back is 10% smaller and sits higher, with the gaps shrinking.
-  const CARD_W = 559;
-  const CARD_H = 258;
-  const K = CARD_H / 300; // reference card is 300 tall
-  const FRAMES = [
-    // depth, top offset (px), scale, opacity
-    [-1, 950 * K, 1.5, 0],
-    [-0.6, 750 * K, 1.3, 1],
-    [0, 450 * K, 1, 1],
-    [1, 300 * K, 0.9, 1],
-    [2, 180 * K, 0.8, 1],
-    [3, 90 * K, 0.7, 1],
-    [4, 30 * K, 0.6, 1],
-    [5, 0, 0.5, 1],
-    [6, 180 * K, 0.425, 0],
-  ];
-  const STACK_H = 450 * K + CARD_H; // logical height of the resting stack
-
-  function frameAt(k) {
-    if (k <= -1) return FRAMES[0];
-    if (k >= 6) return FRAMES[FRAMES.length - 1];
-    let i = 0;
-    while (FRAMES[i + 1][0] <= k) i++;
-    const a = FRAMES[i];
-    const b = FRAMES[i + 1];
-    const t = (k - a[0]) / (b[0] - a[0]);
-    return [k, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+  // ---------- Helpers ----------
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mod = (a, n) => ((a % n) + n) % n;
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const X = (t) => ((ax * t + bx) * t + cx) * t;
+    const Y = (t) => ((ay * t + by) * t + cy) * t;
+    const dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 8; i++) {
+        const e = X(t) - x, d = dX(t);
+        if (Math.abs(e) < 1e-7 || Math.abs(d) < 1e-6) break;
+        t -= e / d;
+      }
+      if (!(t >= 0 && t <= 1) || Math.abs(X(t) - x) > 1e-5) {
+        let lo = 0, hi = 1; t = x;
+        for (let i = 0; i < 40; i++) { X(t) < x ? (lo = t) : (hi = t); t = (lo + hi) / 2; }
+      }
+      return Y(t);
+    };
   }
 
-  // Repeat the products so the loop always has enough cards (at least 9).
-  const copies = Math.max(1, Math.ceil(9 / products.length));
-  const M = products.length * copies;
+  // ---------- Motion constants (same as the reference) ----------
+  const ease = bezier(0.3, 0, 0, 1);
+  const GONE = 0.873; // a leaving card is off-screen at this progress
+  const goneAt = (() => { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; ease(m) < GONE ? (a = m) : (b = m); } return a; })();
+  const T = { stagger: 0.05, settle: 1.1, leaveT0: 0.25, leaveDur: 1, enterT0: 0.25, enterEnd: 1.26 };
+  T.total = Math.max(T.leaveT0 + T.leaveDur, T.enterEnd, T.settle);
+  void goneAt;
 
+  // Card is 559 × 260 (Figma). Reference offsets are for a 300-tall card.
+  const CARD_H = 260;
+  const KH = CARD_H / 300;
+  const Q = [450, 300, 180, 90, 30, 0].map((v) => v * KH); // top of each slot
+  const SC = [440, 396, 352, 308, 264, 220].map((v) => v / 440); // scale of each slot
+  const SLOTS = Q.length; // 6 visible
+  const LAST = SLOTS - 1;
+  const STACK_H = Q[0] + CARD_H;
+
+  const slotPose = (e) => {
+    if (e <= 0) return { y: Q[0], s: 1, o: 1 };
+    const i = Math.min(Math.floor(e), SLOTS - 2), t = e - i;
+    return { y: lerp(Q[i], Q[i + 1], t), s: lerp(SC[i], SC[i + 1], t), o: 1 };
+  };
+  const hiddenPose = (e) => ({ y: Q[Math.max(0, e - 3)], s: 0.85 * SC[e] });
+  const enterPose = (e, t) => { const h = hiddenPose(e); return { y: lerp(h.y, Q[e], t), s: lerp(h.s, SC[e], t), o: 1 }; };
+
+  // ---------- Build the deck (repeat products so the loop has > 6 cards) ----------
+  const copies = Math.max(1, Math.ceil((SLOTS + 1) / products.length));
+  const N = products.length * copies;
   const cards = [];
-  for (let j = 0; j < M; j++) {
+  for (let j = 0; j < N; j++) {
     const p = products[j % products.length];
     const el = document.createElement("div");
     el.className = "card";
-    el.style.background = p.color;
-    el.style.color = p.ink;
     el.setAttribute("role", "group");
-    el.setAttribute("aria-label", `${p.name}, ${p.status}`);
+    el.setAttribute("aria-label", p.name);
     if (j >= products.length) el.setAttribute("aria-hidden", "true");
-    el.innerHTML = p.logo
-      ? `<span class="tag">${p.status}</span><div class="content"><img class="logo-img" src="${p.logo}" alt="${p.name}" draggable="false"></div>`
-      : `<div class="content soon"><b>${p.name}</b><span>${p.status}</span></div>`;
-    el.addEventListener("click", () => goTo(j));
+    el.innerHTML = `<div class="lift" style="background:${p.color}">${p.logo ? `<img class="logo-img" src="${p.logo}" alt="${p.name}" draggable="false">` : ""}</div>`;
+    el.addEventListener("click", () => {
+      if (!dealt || el._v == null || el._v < 0.5) return;
+      userInput();
+      want += Math.round(el._v);
+    });
     stack.appendChild(el);
     cards.push(el);
   }
 
-  list.innerHTML = products
-    .map((p) => `<a href="#"><span class="sw" style="background:${p.color}"></span>${p.name}<span class="st">${p.status}</span></a>`)
-    .join("");
+  // ---------- Step engine ----------
+  let S = 0, want = 0, steps = [], rate = 1, leaveDy = 400;
+  let auto = false, autoNext = 0, dealt = false;
 
-  // ---------- Motion: one position value, eased every frame ----------
-  let pos = 0;     // where the stack is drawn (in cards)
-  let target = 0;  // where it is heading
-  let running = false;
-  let last = 0;
-  let tween = null; // used only by the intro
+  const step = (st, t0, t1) => ease(clamp((st.tau - t0) / (t1 - t0), 0, 1));
+  const startedNet = () => S - steps.reduce((a, st) => a + (st.rewind ? st.dir : 0), 0);
+  const pushStep = (dir) => { steps.push({ dir, tau: reduced ? T.total : 0 }); S += dir; };
+  const queueStep = (dir) => { want += dir; };
+  function userInput() { auto = false; }
 
-  const wrap = (k) => ((((k + 1) % M) + M) % M) - 1; // → [-1, M-1)
+  function stepTick(dt) {
+    let n = want - startedNet();
+    if (n && !steps.some((st) => st.rewind)) {
+      const e = Math.sign(n), r = steps[steps.length - 1];
+      if (r && r.dir === -e && r.tau < 0.6 * T.settle) r.rewind = true;
+      else if (!r || r.tau >= 0.18 || r.dir !== e) pushStep(e);
+    }
+    n = want - startedNet();
+    const goal = Math.min(4, 1 + 0.6 * Math.abs(n));
+    rate += (goal - rate) * (1 - Math.exp(-dt * 8));
+    for (const st of steps) st.tau += (st.rewind ? -1 : 1) * dt * rate;
+    for (let i = steps.length - 1; i >= 0; i--) {
+      if (steps[i].rewind && steps[i].tau <= 0) { S -= steps[i].dir; steps.splice(i, 1); }
+    }
+    while (steps.length && !steps[0].rewind && steps[0].tau >= T.total) steps.shift();
+    while (steps.length > 6) { const e = steps.shift(); if (e.rewind) S -= e.dir; }
+  }
 
-  function render() {
-    for (let j = 0; j < M; j++) {
-      const k = wrap(j - pos);
-      const el = cards[j];
-      if (k >= 6 || k < -1) {
-        if (el.style.visibility !== "hidden") el.style.visibility = "hidden";
-        continue;
+  // Pose of card c given the active steps (port of the reference's layout).
+  function poseOf(c, base) {
+    let f = mod(c - base, N), p = f, m = null;
+    for (let si = 0; si < steps.length; si++) {
+      const st = steps[si];
+      if (m && m.kind === "leave") m.later = m.later || f <= LAST + 1;
+      if (st.dir > 0) {
+        if (f === 0) {
+          m = { kind: "leave", si, res: Math.max(0, p), g: step(st, T.leaveT0, T.leaveT0 + T.leaveDur), later: false };
+          f = N - 1; p = f;
+          continue;
+        }
+        if (f <= LAST) p -= step(st, (LAST - f) * T.stagger, T.settle);
+        else if (f === LAST + 1) p -= step(st, T.enterT0, T.enterEnd);
+        else p -= step(st, 0, T.settle);
+        f--;
+      } else {
+        if (f === N - 1) {
+          m = { kind: "return", si, g: 1 - step(st, 0, T.settle) };
+          f = 0; p = 0;
+          continue;
+        }
+        p += f < LAST ? step(st, (f + 1) * T.stagger, T.settle) : step(st, (LAST + 1) * T.stagger, T.settle);
+        f++;
       }
-      const [, y, s, o] = frameAt(k);
-      el.style.visibility = "";
-      el.style.opacity = o.toFixed(3);
-      el.style.transform = `translate3d(-50%, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
-      el.style.zIndex = String(100 - Math.round(k * 10));
-      el.classList.toggle("is-front", Math.abs(k) < 0.5);
+    }
+    const at = (e) =>
+      e <= LAST ? { pose: slotPose(e), z: 30 - Math.round(Math.max(0, e) * 4), v: e }
+      : e < LAST + 1 ? { pose: enterPose(LAST, LAST + 1 - e), z: 30 - Math.round(e * 4), v: e }
+      : { pose: { ...hiddenPose(LAST), o: 0 }, z: 0, v: e };
+    const zOf = () => (m.kind === "return" ? Math.min(58, 41 + m.si) : Math.max(31, 40 - m.si));
+    const fly = (r, g) => ({
+      pose: { y: r.pose.y + g * leaveDy, s: r.pose.s * (1 + 0.5 * g), o: g >= 0.999 ? 0 : 1 },
+      z: g > 0 ? zOf() : r.z,
+      v: g > 0 ? -g : r.v,
+    });
+    if (m && m.kind === "leave" && (m.g < GONE || (!m.later && m.g < 1))) return fly(at(m.res), m.g);
+    if (m && m.kind === "return") return fly(at(p), m.g);
+    return at(p);
+  }
+
+  const put = (el, k, v) => { const key = "_w_" + k; if (el[key] !== v) { el[key] = v; el.style[k] = v; } };
+
+  function render(base) {
+    for (let c = 0; c < N; c++) {
+      const el = cards[c];
+      const { pose, z, v } = poseOf(c, base);
+      put(el, "transform", `translate3d(0,${pose.y.toFixed(2)}px,0) scale(${pose.s.toFixed(4)})`);
+      put(el, "opacity", String(pose.o));
+      put(el, "zIndex", String(z));
+      put(el, "pointerEvents", pose.o > 0.5 && v >= 0 ? "auto" : "none");
+      el._v = v;
     }
   }
 
-  function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  // ---------- Logo goo (blurs and melts with scroll speed and when the pointer is near) ----------
+  const fx = (() => {
+    const f = document.getElementById("wm-goo");
+    const [blur, soft] = f.querySelectorAll("feGaussianBlur");
+    const [mat, grain] = f.querySelectorAll("feColorMatrix");
+    const disp = f.querySelector("feDisplacementMap");
+    return { blur, soft, mat, grain, disp };
+  })();
+  // Scroll / hover goo goes on LAB only; T never changes. The intro melts the whole word.
+  const lab = logo.querySelector(".wm-lab");
+  let fxOn = null;
+  function goo(t, out, el = lab) {
+    if (t < 0.01) { if (fxOn) { fxOn.style.filter = "none"; fxOn = null; } return; }
+    fx.blur.setAttribute("stdDeviation", (t * (out ? 4.2 : 3)).toFixed(2));
+    const r = 1 + t * (out ? 9 : 7), i = out ? t * 0.35 : t * 2.6;
+    fx.mat.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${r.toFixed(2)} ${(-i).toFixed(2)}`);
+    fx.disp.setAttribute("scale", (t * 5.5).toFixed(2));
+    fx.soft.setAttribute("stdDeviation", (0.3 + t * 0.45).toFixed(2));
+    const a = Math.min(0.42, 0.5 * t);
+    fx.grain.setAttribute("values", `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  ${(a * 1.6).toFixed(3)} 0 0 0 ${(1 - a).toFixed(3)}`);
+    if (fxOn !== el) { if (fxOn) fxOn.style.filter = "none"; el.style.filter = "url(#wm-goo)"; fxOn = el; }
+  }
+
+  const wm = { vel: 0, hover: 0, near: 0, pPrev: 0 };
+  if (!coarse) {
+    addEventListener("pointermove", (e) => {
+      const r = logo.getBoundingClientRect();
+      const a = (e.clientX - (r.left + r.width / 2)) / (130.7 / 2 + 140);
+      const o = (e.clientY - (r.top + r.height / 2)) / (r.height / 2 + 110);
+      wm.near = body.classList.contains("ready") ? 1 - smooth(0, 1, Math.hypot(a, o)) : 0;
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { wm.near = 0; });
+  }
+  function wordmarkTick(dt, p) {
+    let n = p - wm.pPrev;
+    wm.pPrev = p;
+    if (Math.abs(n) > 3) n = 0;
+    const i = dt > 0 ? Math.abs(n) / dt : 0;
+    wm.vel += (i - wm.vel) * (1 - Math.exp(-dt / (i > wm.vel ? 0.08 : 0.22)));
+    const a = reduced ? 0 : wm.near;
+    wm.hover += (a - wm.hover) * (1 - Math.exp(-dt / (a > wm.hover ? 0.16 : 0.45)));
+    const c = reduced ? 0 : smooth(3.4, 8.5, wm.vel);
+    const l = wm.hover * 1.75;
+    goo(Math.max(c, l), l > c);
+  }
+
+  // ---------- Frame loop ----------
+  let last = performance.now();
+  let introGoo = null; // { t0, ms, fn } while the intro drives the goo
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (tween) {
-      const t = Math.min(1, (now - tween.start) / tween.dur);
-      const e = 1 - Math.pow(1 - t, 3);
-      pos = tween.from + (tween.to - tween.from) * e;
-      if (t >= 1) { pos = target = tween.to; tween = null; }
+    if (auto && now >= autoNext) { autoNext = now + 1500; want += 1; }
+    stepTick(dt);
+    const base = S - steps.reduce((a, st) => a + st.dir, 0);
+    const p = base + steps.reduce((a, st) => a + st.dir * step(st, 0, T.settle), 0);
+    if (introGoo) {
+      const x = clamp((now - introGoo.t0) / introGoo.ms, 0, 1);
+      goo(introGoo.fn(x), false, logo);
+      if (x >= 1) introGoo = null;
+      wm.pPrev = p;
     } else {
-      const f = reduced ? 1 : 1 - Math.exp(-dt * 8.5);
-      pos += (target - pos) * f;
-      if (Math.abs(target - pos) < 0.0005) pos = target;
+      wordmarkTick(dt, p);
     }
-    render();
-    if (pos !== target || tween) requestAnimationFrame(loop);
-    else running = false;
+    if (dealt) render(base);
+    requestAnimationFrame(frame);
   }
-  function kick() {
-    if (running) return;
-    running = true;
-    last = performance.now();
-    requestAnimationFrame(loop);
-  }
+  requestAnimationFrame(frame);
 
-  function goTo(j) {
-    // bring card j to the front along the shortest way round
-    let d = wrap(j - Math.round(target));
-    if (d > M / 2) d -= M;
-    target = Math.round(target) + d;
-    kick();
-  }
-
-  // ---------- Input ----------
-  // Wheel / trackpad: follow the gesture, then settle on the nearest card.
-  let snapTimer = null;
-  const snap = () => { target = Math.round(target); kick(); };
+  // ---------- Input (same thresholds as the reference) ----------
+  let acc = 0, lastWheel = 0, fired = 0, wheelDir = 0;
   addEventListener("wheel", (e) => {
-    if (toggle.dataset.view !== "grid" || !body.classList.contains("ready")) return;
     e.preventDefault();
-    const px = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 800 : e.deltaY;
-    const step = Math.max(-0.6, Math.min(0.6, px / 250));
-    target -= step;
-    // never run more than one card ahead of the settled position
-    const base = Math.round(pos);
-    target = Math.max(base - 1.45, Math.min(base + 1.45, target));
-    kick();
-    clearTimeout(snapTimer);
-    snapTimer = setTimeout(snap, 140);
+    if (!dealt) return;
+    userInput();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+    const s = -e.deltaY * unit;
+    const now = performance.now();
+    if (!s) return;
+    if (e.deltaMode === 1 || (Math.abs(e.deltaY) >= 100 && (e.deltaY % 100 === 0 || e.deltaY % 120 === 0))) {
+      lastWheel = now;
+      queueStep(Math.sign(s)); // a mouse wheel notch is one card
+    } else {
+      if (now - lastWheel > 160 || Math.sign(s) !== wheelDir) { acc = 0; fired = 0; wheelDir = Math.sign(s); }
+      lastWheel = now;
+      acc += Math.abs(s);
+      while (acc >= 30 + fired * 200) { fired++; queueStep(wheelDir); }
+    }
   }, { passive: false });
 
-  // Touch: drag the stack, release to settle.
-  let touch = null;
-  stage.addEventListener("touchstart", (e) => {
-    if (toggle.dataset.view !== "grid") return;
-    touch = { y: e.touches[0].clientY, t: target };
-  }, { passive: true });
-  stage.addEventListener("touchmove", (e) => {
-    if (!touch) return;
-    e.preventDefault();
-    const dy = touch.y - e.touches[0].clientY; // swipe up = positive
-    target = touch.t - dy / 180;
-    kick();
-  }, { passive: false });
-  stage.addEventListener("touchend", () => { if (touch) { touch = null; snap(); } });
-
-  // Keyboard
   addEventListener("keydown", (e) => {
-    if (toggle.dataset.view !== "grid" || !body.classList.contains("ready")) return;
-    if (["ArrowDown", "PageDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); target = Math.round(target) - 1; kick(); }
-    if (["ArrowUp", "PageUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); target = Math.round(target) + 1; kick(); }
+    if (!dealt) return;
+    if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); userInput(); queueStep(1); }
+    if (e.key === "ArrowUp") { e.preventDefault(); userInput(); queueStep(-1); }
   });
 
-  // ---------- Fit the stack between header and filter ----------
+  // Touch: drag down sends the front card away, drag up brings one back.
+  let touchY = null;
+  stage.addEventListener("touchstart", (e) => { if (dealt) { userInput(); touchY = e.touches[0].clientY; } }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    if (touchY == null) return;
+    e.preventDefault();
+    const dy = e.touches[0].clientY - touchY;
+    if (Math.abs(dy) >= 70) { queueStep(Math.sign(dy)); touchY += Math.sign(dy) * 70; }
+  }, { passive: false });
+  stage.addEventListener("touchend", () => { touchY = null; });
+
+  // ---------- Nav: the orange dot sits on the tab you clicked ----------
+  document.querySelectorAll(".nav a").forEach((a, i, all) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      all.forEach((b) => b.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "page");
+    });
+  });
+
+  // ---------- Fit: front card sits where Figma puts it (bottom at 792 of 1024) ----------
   function fit() {
-    const top = innerWidth < 760 ? 150 : 96;
-    const bottom = innerWidth < 760 ? 84 : 100;
-    const avail = innerHeight - top - bottom;
-    const u = Math.min(1, avail / STACK_H, (innerWidth - 32) / CARD_W);
-    stack.style.transform = `translate(-50%, 0) scale(${u.toFixed(4)})`;
-    stack.style.top = `${top + Math.max(0, (avail - STACK_H * u) / 2)}px`;
+    const mobile = innerWidth < 760;
+    const topMin = mobile ? 150 : 96;
+    const frontBottom = Math.min(innerHeight * (792 / 1024), innerHeight - (mobile ? 90 : 100));
+    const u = Math.min(1, (frontBottom - topMin) / STACK_H, (innerWidth - 32) / 559);
+    const top = frontBottom - STACK_H * u;
+    stack.style.top = `${top.toFixed(1)}px`;
+    stack.style.transform = `scale(${u.toFixed(4)})`;
+    leaveDy = Math.max(299.75 * KH * 1.2, ((innerHeight + 4 - top) / u - Q[0]) / GONE);
   }
   addEventListener("resize", fit);
   fit();
-  render();
 
-  // ---------- Grid / list toggle ----------
-  toggle.addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-view]");
-    if (!btn) return;
-    const view = btn.dataset.view;
-    toggle.dataset.view = view;
-    stage.dataset.view = view;
-    toggle.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-  });
-
-  // ---------- Intro: wordmark → TLAB → header, then the stack deals in ----------
+  // ---------- Intro: wordmark melts in → TLAB → moves to the top → cards deal in ----------
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  function centerTransform() {
-    const r = logo.getBoundingClientRect();
-    const dy = innerHeight / 2 - (r.top + r.height / 2);
-    const s = innerWidth < 760 ? 1.15 : 1.6;
-    return `translateY(${dy}px) scale(${s})`;
-  }
+  const outCubic = (x) => 1 - Math.pow(1 - x, 3);
 
   function dealIn() {
-    if (reduced) { pos = target = 0; render(); return; }
-    // cards fall away one after another until the first product is in front
-    tween = { from: -4, to: 0, start: performance.now(), dur: 1900 };
-    pos = target = -4;
-    render();
-    kick();
+    if (dealt) return;
+    dealt = true;
+    render(S);
+    if (!reduced) {
+      for (let t = 0; t < SLOTS; t++) {
+        cards[t].querySelector(".lift").animate(
+          [
+            { transform: "translateY(46px) scale(.97)", opacity: 0, filter: "blur(10px)", offset: 0 },
+            { opacity: 1, offset: 0.38 },
+            { transform: "none", opacity: 1, filter: "blur(0px)", offset: 1 },
+          ],
+          { duration: 640, delay: (SLOTS - 1 - t) * 45, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }
+        );
+      }
+    }
+    auto = !reduced;
+    autoNext = performance.now() + 1500;
   }
 
   let skipped = false;
   function finish() {
     skipped = true;
+    introGoo = null;
     body.classList.add("revealed", "collapsed", "ready");
     logo.style.transition = "transform 0.9s var(--ease-in-out)";
     logo.style.transform = "none";
@@ -225,25 +339,29 @@
 
   async function intro() {
     if (reduced) { logo.style.transform = "none"; finish(); return; }
-    logo.style.transform = centerTransform();
+    const r = logo.getBoundingClientRect();
+    logo.style.transform = `translateY(${innerHeight / 2 - (r.top + r.height / 2)}px)`; // Figma frame 1: 280 × 40, centred
+    introGoo = { t0: performance.now(), ms: 99999, fn: () => 1.4 };
     await wait(250);
     if (skipped) return;
-    body.classList.add("revealed");          // letters rise in
-    await wait(1100);
+    body.classList.add("revealed");
+    introGoo = { t0: performance.now(), ms: 1100, fn: (x) => 1.4 * (1 - outCubic(x)) };
+    await wait(1300);
     if (skipped) return;
-    body.classList.add("collapsed");         // ECHSFERA fold away, T + LAB join
-    await wait(900);
+    body.classList.add("collapsed");
+    introGoo = { t0: performance.now(), ms: 900, fn: (x) => Math.sin(Math.PI * x) };
+    await wait(950);
     if (skipped) return;
     logo.style.transition = "transform 1s var(--ease-in-out)";
-    logo.style.transform = "none";           // TLAB travels to the top
-    await wait(450);
+    logo.style.transform = "none";
+    introGoo = { t0: performance.now(), ms: 1000, fn: (x) => 0.55 * Math.sin(Math.PI * x) };
+    await wait(550);
     if (skipped) return;
     skipped = true;
-    body.classList.add("ready");             // UI comes in
-    dealIn();                                // and the cards deal in
+    body.classList.add("ready");
+    dealIn();
   }
 
-  // click or key skips the intro
   const skip = () => { if (!skipped) finish(); };
   addEventListener("keydown", skip, { once: true });
   addEventListener("pointerdown", skip, { once: true });
