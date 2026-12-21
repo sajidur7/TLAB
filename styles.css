@@ -101,21 +101,21 @@ a { color: inherit; text-decoration: none; }
 }
 .toggle .opt.on { background: var(--light); color: var(--ink); }
 
-/* Nav: column at top 30 / right 40, 24px apart.
-   Active item: 8px dot, 8px gap. Others: 7px dot in the page colour, 6px gap. */
+/* Nav: right-aligned column at top 30 / right 40 (Figma x 1287–1400), rows 24px apart.
+   Active item: Semibold, 8px orange dot, 8px gap. Others: Regular, 7px dot in the page colour, 6px gap. */
 .nav {
-  position: absolute; right: 0; top: 0; width: 115px;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 24px;
+  position: absolute; right: 0; top: 0;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 24px;
 }
 .nav a {
   display: flex; align-items: center; gap: 6px;
-  font-size: 16px; text-transform: uppercase; color: var(--muted);
+  font-size: 16px; font-weight: 400; text-transform: uppercase; color: var(--muted);
   transition: color 0.25s ease;
 }
 .nav a::before {
   content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--bg);
 }
-.nav a[aria-current="page"] { gap: 8px; color: var(--ink); }
+.nav a[aria-current="page"] { gap: 8px; font-weight: 600; color: var(--ink); }
 .nav a[aria-current="page"]::before { width: 8px; height: 8px; background: var(--accent); }
 
 /* UI entrance */
@@ -174,7 +174,7 @@ a { color: inherit; text-decoration: none; }
   .lines span:nth-child(4) { right: 16px; }
   .header { top: 20px; left: 24px; right: 24px; }
   .toggle { top: 64px; }
-  .nav { top: 64px; gap: 12px; width: auto; }
+  .nav { top: 64px; gap: 12px; }
   .nav a { font-size: 12px; }
   .filter { bottom: 24px; }
 }
