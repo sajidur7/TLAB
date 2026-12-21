@@ -7,7 +7,8 @@
   --accent: #f84620;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
-  --font: "Duplet", "Outfit", system-ui, sans-serif;
+  --font: "Geist", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,8 +29,8 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
-/* Figma text boxes are trimmed to the cap height (16px text = 11px box) */
-.t { display: inline-block; line-height: 1; text-box: trim-both cap alphabetic; }
+/* Figma text boxes are trimmed to the cap height and rounded to 11px */
+.t { display: inline-block; height: 11px; line-height: 1; text-box: trim-both cap alphabetic; }
 
 /* ---------- Grid lines (x = 40, 440, 1000, 1400 on a 1440 frame) ---------- */
 .lines { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
@@ -99,7 +100,8 @@ a { color: inherit; text-decoration: none; }
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; color: var(--light);
 }
-.toggle .opt.on { background: var(--light); color: var(--ink); }
+.toggle .opt { font-weight: 500; }            /* LIST: Geist Medium */
+.toggle .opt.on { background: var(--light); color: var(--ink); font-weight: 600; } /* GRID: Geist SemiBold */
 
 /* Nav: right-aligned column at top 30 / right 40 (Figma x 1287–1400), rows 24px apart.
    Active item: Semibold, 8px orange dot, 8px gap. Others: Regular, 7px dot in the page colour, 6px gap. */
@@ -161,9 +163,10 @@ a { color: inherit; text-decoration: none; }
   opacity: 1; transform: none;
   transition: opacity 0.6s ease 0.5s, transform 0.8s var(--ease-out) 0.5s;
 }
+.filter { font-family: var(--mono); font-weight: 600; }
 .filter .lbl { display: flex; align-items: center; gap: 6px; font-size: 16px; }
 .filter .lbl::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--light); }
-.filter .count { font-size: 14px; }
+.filter .count { font-size: 14px; font-weight: 500; height: 10px; } /* Geist Mono Medium */
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
