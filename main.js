@@ -182,7 +182,7 @@
     return { blur, soft, mat, grain, disp };
   })();
   // Scroll / hover goo goes on LAB only; T never changes. The intro melts the whole word.
-  const lab = logo.querySelector(".wm-lab");
+  const lab = logo.querySelector(".lab-final");
   let fxOn = null;
   function goo(t, out, el = lab) {
     if (t < 0.01) { if (fxOn) { fxOn.style.filter = "none"; fxOn = null; } return; }
@@ -330,11 +330,22 @@
   let skipped = false;
   function finish() {
     skipped = true;
+    body.classList.add("settled");
     introGoo = null;
     body.classList.add("revealed", "collapsed", "ready");
     logo.style.transition = "transform 0.9s var(--ease-in-out)";
     logo.style.transform = "none";
     dealIn();
+  }
+
+  // Move the intro's T and LAB onto the centres of the Figma TLAB's T and LAB.
+  function alignCollapse() {
+    const tb = logo.querySelector(".wm-intro .wm-t").getBBox();
+    const lb = logo.querySelector(".wm-intro .wm-lab").getBBox();
+    const left = 74.67; // Figma TLAB starts here inside the 280px logo box
+    const tCenter = left + 29.7 / 2, labCenter = left + 24 + 106.7 / 2;
+    logo.style.setProperty("--tx-t", `${(tCenter - (tb.x + tb.width / 2)).toFixed(2)}px`);
+    logo.style.setProperty("--tx-lab", `${(labCenter - (lb.x + lb.width / 2)).toFixed(2)}px`);
   }
 
   async function intro() {
@@ -348,7 +359,9 @@
     introGoo = { t0: performance.now(), ms: 1100, fn: (x) => 1.4 * (1 - outCubic(x)) };
     await wait(1300);
     if (skipped) return;
+    alignCollapse();
     body.classList.add("collapsed");
+    setTimeout(() => body.classList.add("settled"), 420); // swap at the peak of the melt
     introGoo = { t0: performance.now(), ms: 900, fn: (x) => Math.sin(Math.PI * x) };
     await wait(950);
     if (skipped) return;
