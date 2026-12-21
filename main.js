@@ -14,7 +14,7 @@
     { name: "Product 03", color: "#838383" },
     { name: "Product 04", color: "#D9D9D9" },
   ];
-  countEl.textContent = String(products.length).padStart(2, "0");
+  // The button starts with the count from Figma frame 15 (07); picking a menu row shows that row's count.
 
   // ---------- Helpers ----------
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

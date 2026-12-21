@@ -155,7 +155,7 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Filter pill: 200 × 41, bottom 30, 15px side padding ---------- */
 .filter {
   position: fixed; left: 50%; bottom: 30px; width: 200px; height: 41px; margin-left: -100px; /* Figma: 200 × 41, 30px from the bottom */
-  background: var(--accent); color: var(--light); border-radius: 100px;
+  background: var(--ink); color: var(--light); border-radius: 100px;
   display: flex; align-items: center; justify-content: space-between; padding: 0 15px;
   z-index: 5;
   opacity: 0; transform: translate3d(0, 24px, 0);
@@ -169,11 +169,11 @@ a { color: inherit; text-decoration: none; }
 .filter .lbl::before { content: ""; flex: none; width: 12px; height: 12px; background: var(--light); -webkit-mask: url(spark.svg) center / 12px 12px no-repeat; mask: url(spark.svg) center / 12px 12px no-repeat; }
 .filter .count { font-size: 15px; font-weight: 500; height: 11px; opacity: 0.6; } /* Geist Mono Medium */
 
-/* ---------- Apps menu (Figma frame 12) ----------
-   264 × 183 box: orange close button (41) on top, notched panel (264 × 162) under it,
-   bottom edge 12px above the button. Rows: 228 wide, 18px in, 20px below the panel top, 11px tall, 26px apart, 15px text. */
+/* ---------- Apps menu (Figma frame 15) ----------
+   283 × 228 box: orange close button (41) on top, notched panel (283 × 207) under it,
+   bottom edge 12px above the button. Rows: 243 wide, 20px in, 22px below the panel top, 11px tall, 27px apart, 15px text. */
 .menu {
-  position: fixed; left: 50%; bottom: 83px; width: 264px; height: 183px; margin-left: -132px;
+  position: fixed; left: 50%; bottom: 83px; width: 283px; height: 228px; margin-left: -141px;
   z-index: 6; pointer-events: none; visibility: hidden;
   transform-origin: 50% 100%;
   opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96);
@@ -188,7 +188,7 @@ a { color: inherit; text-decoration: none; }
 }
 .menu-panel { position: absolute; left: 0; top: 21px; display: block; }
 .menu-close {
-  position: absolute; left: 110px; top: 0; width: 41px; height: 41px; border-radius: 100px;
+  position: absolute; left: 121px; top: 0; width: 41px; height: 41px; border-radius: 100px;
   background: var(--accent); display: grid; place-items: center;
   transform: scale(0.6) rotate(-45deg); opacity: 0;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
@@ -200,8 +200,8 @@ a { color: inherit; text-decoration: none; }
 .menu-close svg { display: block; transition: transform 0.25s var(--ease-smooth); }
 .menu-close:hover svg { transform: rotate(90deg); }
 .menu-rows {
-  position: absolute; left: 18px; top: 41px; width: 228px;
-  list-style: none; display: flex; flex-direction: column; gap: 26px;
+  position: absolute; left: 20px; top: 43px; width: 243px;
+  list-style: none; display: flex; flex-direction: column; gap: 27px;
 }
 .menu-rows li {
   opacity: 0; transform: translate3d(0, 6px, 0);
@@ -216,6 +216,7 @@ a { color: inherit; text-decoration: none; }
 .menu-rows li:nth-child(2) { --r: 1; }
 .menu-rows li:nth-child(3) { --r: 2; }
 .menu-rows li:nth-child(4) { --r: 3; }
+.menu-rows li:nth-child(5) { --r: 4; }
 .row {
   width: 100%; height: 11px; display: flex; align-items: center; justify-content: space-between;
   font-family: var(--mono); font-size: 15px; font-weight: 400; text-transform: uppercase;
