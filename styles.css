@@ -79,17 +79,17 @@ a { color: inherit; text-decoration: none; }
 
 /* GRID / LIST toggle (Figma frame 4: 164 × 40 at 40,30; display only for now) */
 .toggle {
-  position: absolute; right: 0; top: 0; /* Figma frame 16: 164 × 61, right edge at x 1400 */
-  display: flex; padding: 2px; background: var(--ink); border-radius: 20px;
+  position: absolute; right: 0; top: 0; /* Figma 28:1151: 204 × 61, fully rounded, right edge at x 1400 */
+  display: flex; padding: 2px; background: var(--ink); border-radius: 100px;
   pointer-events: none;
 }
 .toggle .opt {
-  width: 80px; height: 57px; border-radius: 20px;
+  width: 100px; height: 57px; border-radius: 100px;
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; color: var(--light);
 }
 .toggle .opt { font-weight: 500; }            /* LIST: Geist Medium */
-.toggle .opt.on { border-radius: 19px; background: var(--light); color: var(--ink); font-weight: 600; } /* GRID: Geist SemiBold */
+.toggle .opt.on { background: var(--light); color: var(--ink); font-weight: 600; } /* GRID: Geist SemiBold */
 
 /* Nav: left column at x 40 / top 30 (Figma frame 14), 12px rows 26px apart, 15px text.
    The sparkle sits after the word. Active: Semibold, orange, 8px gap. Others: Regular, sparkle in the page colour, 6px gap. */
@@ -152,11 +152,11 @@ a { color: inherit; text-decoration: none; }
 }
 .card .logo-img { width: 328.8px; height: 60px; display: block; pointer-events: none; }
 
-/* ---------- Filter button: 200 × 61, radius 20, bottom 30, 15px side padding ---------- */
+/* ---------- Filter button: 210 × 61, fully rounded, bottom 30, 20px side padding ---------- */
 .filter {
-  position: fixed; left: 50%; bottom: 30px; width: 200px; height: 61px; margin-left: -100px; /* Figma: 200 × 61, 30px from the bottom */
-  background: var(--accent); color: var(--light); border-radius: 20px; /* orange; black while the menu is open */
-  display: flex; align-items: center; justify-content: space-between; padding: 0 15px;
+  position: fixed; left: 50%; bottom: 30px; width: 210px; height: 61px; margin-left: -105px; /* Figma: 210 × 61, 30px from the bottom */
+  background: var(--accent); color: var(--light); border-radius: 100px; /* orange; black while the menu is open */
+  display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
   z-index: 5;
   opacity: 0; transform: translate3d(0, 24px, 0);
 }
