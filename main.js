@@ -337,7 +337,7 @@
         inside = true; pos.x = lag.x = at.x; pos.y = lag.y = at.y; v.x = v.y = 0;
         el.classList.add("in");
       }
-      nextLook = 0;
+      nextLook = Math.min(nextLook, performance.now() + 30); // look soon, but not on every frame while moving
     }, { passive: true });
     document.documentElement.addEventListener("pointerleave", () => { inside = false; el.classList.remove("in"); });
     addEventListener("wheel", () => { quietUntil = performance.now() + 160; nextLook = 0; }, { passive: true }); // the name hides while scrolling
@@ -357,8 +357,9 @@
     return (dt, now) => {
       if (!inside) return;
       if (now >= nextLook) { nextLook = now + 100; look(now); }
-      const f = dt * 60, k = 1 - Math.pow(0.84, f), damp = Math.pow(0.72, f);
+      const f = dt * 60, k = 0.16, damp = Math.pow(0.72, f);
       for (const a of ["x", "y"]) {
+        // 16% of the way on every screen refresh, exactly like the reference (so it is quicker on 120Hz screens)
         pos[a] += (at[a] - pos[a]) * k;
         v[a] = (v[a] + (pos[a] - lag[a]) * 0.06 * f) * damp; // the name pill swings a little behind the ring
         lag[a] += v[a] * f;
