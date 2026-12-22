@@ -300,6 +300,7 @@ a { color: inherit; text-decoration: none; }
   content: ""; width: 12px; height: 12px; background: var(--accent);
   -webkit-mask: url(spark.svg) center / 12px 12px no-repeat; mask: url(spark.svg) center / 12px 12px no-repeat;
 }
+.list-on .cursor-tip { box-shadow: 0 0 0 5px var(--bg); } /* keeps the black pill apart from the black letters */
 .cursor.left .cursor-tip { left: auto; right: 38px; transform-origin: 100% 50%; }
 .cursor.tip .cursor-tip {
   opacity: 1; transform: translateY(-50%) scale(1);
