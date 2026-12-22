@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TechSfera Lab</title>
 <meta name="description" content="TechSfera Lab: the products we build in-house.">
 <meta name="theme-color" content="#ededed">
@@ -16,7 +16,7 @@
 
 <header class="header">
   <div class="toggle fade" style="--i:0" role="group" aria-label="View">
-    <button class="opt" type="button" data-view="grid" aria-pressed="true"><span class="t">GRID</span></button>
+    <button class="opt" type="button" data-view="grid" aria-pressed="true"><span class="t">CARD</span></button>
     <button class="opt" type="button" data-view="list" aria-pressed="false"><span class="t">LIST</span></button>
   </div>
 
@@ -31,7 +31,9 @@
 
   <a class="built fade" style="--i:5" href="https://techsfera.net" target="_blank" rel="noopener" aria-label="Built by TechSfera (opens techsfera.net in a new tab)"><svg width="36" height="9" viewBox="0 0 36 9" fill="currentColor" aria-hidden="true"><path d="M0 8.80165V0H2.64776C3.63026 0 4.37963 0.206612 4.89586 0.619835C5.41209 1.02479 5.6702 1.61157 5.6702 2.38017C5.6702 2.73554 5.58694 3.05785 5.42041 3.34711C5.26221 3.6281 5.02075 3.85537 4.69603 4.02893C4.37963 4.19421 3.98829 4.28926 3.52202 4.31405V4.22727C4.08821 4.2438 4.55448 4.34298 4.92084 4.52479C5.29552 4.70661 5.57445 4.95868 5.75763 5.28099C5.94913 5.59504 6.04488 5.95868 6.04488 6.3719C6.04488 7.15703 5.77428 7.76033 5.23307 8.18182C4.69186 8.59504 3.92584 8.80165 2.93502 8.80165H0ZM1.5362 7.41322H2.93502C3.45125 7.40496 3.83009 7.30165 4.07155 7.10331C4.32134 6.89669 4.44624 6.61157 4.44624 6.24793C4.44624 5.8595 4.31718 5.55785 4.05906 5.34298C3.80928 5.1281 3.43459 5.02066 2.93502 5.02066H1.5362V7.41322ZM1.5362 3.65702H2.64776C3.13901 3.65702 3.49704 3.55785 3.72185 3.3595C3.95499 3.16116 4.07155 2.88017 4.07155 2.51653C4.07155 2.15289 3.95499 1.87603 3.72185 1.68595C3.49704 1.4876 3.13901 1.38843 2.64776 1.38843H1.5362V3.65702Z"/><path d="M10.2864 9C9.32889 9 8.57952 8.71901 8.03831 8.15703C7.50543 7.58678 7.23899 6.78512 7.23899 5.75207V0H8.78768V5.85124C8.78768 6.41322 8.91257 6.84711 9.16236 7.15289C9.42048 7.45868 9.79516 7.61157 10.2864 7.61157C10.7777 7.61157 11.1482 7.45868 11.398 7.15289C11.6561 6.84711 11.7851 6.41322 11.7851 5.85124V0H13.3338V5.75207C13.3338 6.78512 13.0632 7.58678 12.522 8.15703C11.9891 8.71901 11.2439 9 10.2864 9Z"/><path d="M14.9776 8.80165V7.38843H17.0008V1.41322H14.9776V0H20.5728V1.41322H18.5495V7.38843H20.5728V8.80165H14.9776Z"/><path d="M22.7161 8.80165V0H24.2648V8.30579L23.2032 7.38843H28.3114V8.80165H22.7161Z"/><path d="M31.9784 8.80165V1.41322H29.5055V0H36V1.41322H33.5271V8.80165H31.9784Z"/></svg><span class="t">by</span><span class="t">TechSfera</span></a>
 
-  <nav class="nav" aria-label="Main">
+  <button class="burger fade" style="--i:0" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu"><i></i><i></i></button>
+
+  <nav class="nav" id="main-nav" aria-label="Main">
     <a class="fade" style="--i:1" href="/" aria-current="page"><span class="t">Products</span></a>
     <a class="fade" style="--i:2" href="#playground"><span class="t">Playground</span></a>
     <a class="fade" style="--i:3" href="#about"><span class="t">About</span></a>

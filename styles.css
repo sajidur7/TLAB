@@ -11,9 +11,9 @@
   --mono: "Geist Mono", ui-monospace, monospace;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
 
 body {
   /* Fluted-glass backdrop (Figma frame 14): one exported 360px group of ten 36px strips, repeated across. */
@@ -77,7 +77,7 @@ a { color: inherit; text-decoration: none; }
   transition-delay: calc(var(--d) * 20ms);
 }
 
-/* GRID / LIST toggle (Figma 52:1443): 204 × 61, right edge at x 1400. The white pill slides to the chosen side. */
+/* CARD / LIST toggle (Figma 52:1443): 204 × 61, right edge at x 1400. The white pill slides to the chosen side. */
 .toggle {
   position: absolute; right: 0; top: 0;
   display: flex; padding: 2px; background: var(--ink); border-radius: 100px;
@@ -311,15 +311,74 @@ a { color: inherit; text-decoration: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- Small screens ---------- */
-@media (max-width: 760px) {
-  .header { top: 20px; left: 24px; right: 24px; }
-  .toggle { top: 64px; }
-  .nav { top: 64px; gap: 12px; }
-  .nav a { font-size: 12px; }
-  .filter { bottom: 24px; }
-  .menu { bottom: 97px; }
-  .names { top: 180px; bottom: 110px; }
-  .preview { display: none; }
+.burger { display: none; }
+
+/* Up to 1024: the names get the whole width, so no preview card */
+@media (max-width: 1024px) { .preview { display: none; } }
+
+/* Phones, upright or sideways (the same query is in main.js) */
+@media (max-width: 760px), (max-height: 500px) {
+  :root { --gutter: 16px; --bar: 52px; --bar-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .header { top: 20px; left: var(--gutter); right: var(--gutter); height: 61px; }
+
+  /* CARD / LIST and ALL APPS share one bar at the bottom */
+  .toggle { position: fixed; left: var(--gutter); right: auto; top: auto; bottom: var(--bar-bottom); }
+  .toggle::before, .toggle .opt { width: 64px; height: 48px; }
+  .toggle .opt { font-size: 14px; }
+  .list-on .toggle::before { transform: translateX(64px); }
+  .filter {
+    left: auto; right: var(--gutter); bottom: var(--bar-bottom); margin: 0; padding: 0 18px;
+    width: calc(100% - 2 * var(--gutter) - 132px - 8px); max-width: 260px; height: var(--bar);
+  }
+  .filter .lbl, .filter .count { font-size: 14px; }
+  .menu { bottom: calc(var(--bar-bottom) + var(--bar) + 12px); }
+  body:has(.menu.open) :is(.stack, .names-zoom) { opacity: 0.25; } /* so the black menu never sits on a black card */
+  .stack, .names-zoom { transition: opacity 0.3s ease; }
+
+  /* Round menu button; the two bars turn into a cross */
+  .burger {
+    position: absolute; right: 0; top: 0; z-index: 30; display: block; width: 48px; height: 48px;
+    border-radius: 50%; background: var(--ink);
+  }
+  .burger i {
+    position: absolute; left: 15px; top: 23px; width: 18px; height: 2px; border-radius: 2px; background: var(--light);
+    transition: transform 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .burger i:first-child { transform: translateY(-4px); }
+  .burger i:last-child { transform: translateY(4px); }
+  .nav-open .burger i:first-child { transform: rotate(45deg); }
+  .nav-open .burger i:last-child { transform: rotate(-45deg); }
+
+  /* The nav opens as a full page of big links */
+  .nav {
+    position: fixed; inset: 0; z-index: 15; justify-content: center; gap: 34px; padding: 0 24px; background: var(--bg);
+    opacity: 0; visibility: hidden; transition: opacity 0.24s cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0.3s;
+  }
+  .nav-open .nav { opacity: 1; visibility: visible; transition: opacity 0.28s var(--ease-out), visibility 0s; }
+  .header .nav a {
+    height: auto; gap: 14px; padding: 4px 0; font-size: min(44px, 11vw, 11vh); letter-spacing: -0.035em;
+    opacity: 0; transform: translateY(14px); transition: opacity 0.17s, transform 0.21s; transition-delay: 0s;
+  }
+  .nav-open .nav a {
+    opacity: 1; transform: none; transition: opacity 0.32s var(--ease-out), transform 0.42s var(--ease-out);
+    transition-delay: calc((var(--i) - 1) * 45ms);
+  }
+  .nav .t { height: auto; }
+  .nav a::after { width: 24px; height: 24px; -webkit-mask-size: 24px 24px; mask-size: 24px 24px; }
+
+  .names {
+    top: 92px; bottom: calc(var(--bar-bottom) + var(--bar) + 8px);
+    -webkit-mask: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+    mask: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+}
+@media (max-height: 500px) { .nav { gap: 14px; } }
+@media (max-width: 380px) { .filter .lbl, .filter .count { font-size: 13px; } }
+@media (max-width: 350px) {
+  .menu.open { transform: scale(0.87); }
+  .filter { padding: 0 12px; }
+  .filter .lbl { font-size: 12px; }
+  .filter .count { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

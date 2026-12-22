@@ -5,7 +5,8 @@
   const stack = document.querySelector(".stack");
   const countEl = document.querySelector(".filter .count");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const coarse = matchMedia("(hover: none) and (pointer: coarse)").matches;
+  const phone = matchMedia("(max-width: 760px), (max-height: 500px)"); // same query as in styles.css
+  const touch = matchMedia("(hover: none)");
 
   // ---------- Products (edit this list to add more) ----------
   const products = [
@@ -58,12 +59,12 @@
   const KH = CARD_H / 300;
   // Slot tops: the reference spacing, compressed so the deepest card stays at y 142 (clear of the logo)
   // while the full-size front card sits where Figma puts it (512–812 on a 1024-tall screen).
-  const QK = 370 / 450;
-  const Q = [450, 300, 180, 90, 30, 0].map((v) => v * QK); // top of each slot
+  // On phones fit() spreads the slots further apart so the stack fills the tall screen, as on the reference.
+  const SPREAD = [1, 300 / 450, 180 / 450, 90 / 450, 30 / 450, 0];
+  const Q = SPREAD.map((v) => v * 370); // top of each slot
   const SC = [440, 396, 352, 308, 264, 220].map((v) => v / 440); // scale of each slot
   const SLOTS = Q.length; // 6 visible
   const LAST = SLOTS - 1;
-  const STACK_H = Q[0] + CARD_H;
 
   const slotPose = (e) => {
     if (e <= 0) return { y: Q[0], s: 1, o: 1 };
@@ -217,7 +218,8 @@
     const preview = document.querySelector(".preview");
     const n = listOrder.length, GLIDE = 0.5, COPIES = 6;
     let on = false, u = 1, pitch = 161, offset = 0;
-    let y = 0, from = 0, to = 0, t = GLIDE; // scroll position and the running glide
+    let y = 0, from = 0, to = 0, t = GLIDE, dur = GLIDE; // scroll position and the running glide
+    let centred = false, boxH = 0; // touch: the name in the middle is the selected one
     let scale = 1, hovered = null, active = 0, cardY = null, mouse = null, dirty = false;
 
     const names = [];
@@ -228,7 +230,7 @@
       el.innerHTML = `<span>${products[p].name}</span>`;
       if (i < n) { el.tabIndex = 0; el.setAttribute("role", "button"); } else el.setAttribute("aria-hidden", "true");
       el.addEventListener("focus", () => { if (el.matches(":focus-visible")) { glide(y + mod(i * pitch - y, n * pitch)); hover(el); } });
-      el.addEventListener("blur", () => hover(null));
+      el.addEventListener("blur", () => { if (!centred) hover(null); });
       track.appendChild(el);
       names.push(el);
     }
@@ -250,26 +252,31 @@
       paint();
     }
     function paint() {
-      names.forEach((e) => e.classList.toggle("on", e._p === active));
+      names.forEach((e) => e.classList.toggle("on", centred ? e === hovered : e._p === active));
       previews.forEach((e, i) => e.classList.toggle("on", !!hovered && i === hovered._p));
     }
-    function glide(target) { from = y; to = target; t = reduced ? GLIDE : 0; if (reduced) y = to; dirty = true; }
+    function glide(target, secs = GLIDE) { from = y; to = target; dur = secs; t = reduced ? dur : 0; if (reduced) y = to; dirty = true; }
 
     function layout() {
-      u = clamp(innerWidth / 1440, 52 / 100, 1);
+      centred = touch.matches || innerWidth <= 1024;
+      boxH = box.clientHeight;
+      // without the preview card the names use the full width
+      u = innerWidth <= 1024 || phone.matches ? Math.min(innerWidth * 0.164, innerHeight * 0.16, 92) / 100 : Math.min(innerWidth / 1440, 1);
       const cycles = y / pitch;
       pitch = 161 * u;
-      y = to = cycles * pitch; t = GLIDE;
-      offset = 87 - (pitch - 71 * u) / 2; // first name's caps start 87px into the list box (y 235)
+      y = to = cycles * pitch; t = dur;
+      offset = centred ? boxH / 2 - 1.5 * pitch : 87 - (pitch - 71 * u) / 2; // Stashbar in the middle, or Figma: first caps 87px into the box (y 235)
       document.documentElement.style.setProperty("--u", u.toFixed(4));
       cardY = null; dirty = true;
+      if (!on) hovered = null;
+      paint();
     }
 
     function tick(dt) {
       if (!on) return;
-      const moving = t < GLIDE;
-      if (moving) { t = Math.min(GLIDE, t + dt); y = to + (from - to) * Math.pow(1 - t / GLIDE, 4); dirty = true; }
-      const goal = moving && !reduced ? 0.97 : 1;
+      const moving = t < dur;
+      if (moving) { t = Math.min(dur, t + dt); y = to + (from - to) * Math.pow(1 - t / dur, 4); dirty = true; }
+      const goal = moving && !reduced && !touch.matches ? 0.97 : 1; // no shrink on touch, as on the reference
       if (scale !== goal) {
         scale += (goal - scale) * (1 - Math.exp(-dt * (moving ? 25 : 8)));
         if (Math.abs(scale - goal) < 0.0002) scale = goal;
@@ -281,7 +288,8 @@
         const cycle = n * pitch, m = mod(y, cycle);
         track.style.transform = `translate3d(0,${(offset - m).toFixed(2)}px,0)`;
         for (let i = 0; i < n; i++) put(names[names.length - n + i], "transform", `translate3d(0,${(-COPIES * cycle).toFixed(2)}px,0)`);
-        if (mouse) { const hit = document.elementFromPoint(mouse.x, mouse.y); hover(hit && hit.closest(".name")); }
+        if (centred) hover(names[Math.round((boxH / 2 - offset + m) / pitch - 0.5)]);
+        else if (mouse) { const hit = document.elementFromPoint(mouse.x, mouse.y); hover(hit && hit.closest(".name")); }
         dirty = false;
       }
       if (hovered) {
@@ -293,19 +301,31 @@
     }
 
     addEventListener("pointermove", (e) => { if (on && e.pointerType !== "touch") { mouse = { x: e.clientX, y: e.clientY }; dirty = true; } });
-    document.documentElement.addEventListener("pointerleave", () => { mouse = null; hover(null); });
+    document.documentElement.addEventListener("pointerleave", () => { mouse = null; if (!centred) hover(null); });
 
-    let ty = null;
+    // Touch: the list follows the finger, then coasts to a stop. Tapping a name brings it to the middle.
+    let finger = null; // { y, vel, time, moved }
     box.addEventListener("touchstart", (e) => {
-      ty = e.touches[0].clientY; mouse = null;
-      const el = e.target.closest(".name"); if (el) { active = el._p; paint(); }
+      mouse = null; to = y; t = dur; // a touch stops the glide
+      finger = { y: e.touches[0].clientY, vel: 0, time: e.timeStamp, moved: 0 };
     }, { passive: true });
     box.addEventListener("touchmove", (e) => {
-      if (ty == null) return;
+      if (!finger) return;
       e.preventDefault();
-      const c = e.touches[0].clientY; glide(to - (c - ty) * 1.6); ty = c;
+      const c = e.touches[0].clientY, d = finger.y - c, ms = Math.max(1, e.timeStamp - finger.time);
+      finger.vel += (d / ms - finger.vel) * 0.5;
+      finger.moved += Math.abs(d); finger.y = c; finger.time = e.timeStamp;
+      y = to = y + d; t = dur; dirty = true;
     }, { passive: false });
-    box.addEventListener("touchend", () => { ty = null; });
+    box.addEventListener("touchend", (e) => {
+      if (!finger) return;
+      const f = finger; finger = null;
+      if (f.moved < 8) {
+        const el = e.target.closest(".name");
+        if (el && centred) { const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(); glide(y + r.top + r.height / 2 - b.top - boxH / 2); }
+      } else if (e.timeStamp - f.time < 80) glide(y + clamp(f.vel, -4, 4) * 250, 1); // starts at the finger's speed
+    });
+    box.addEventListener("touchcancel", () => { finger = null; });
 
     function show(v) {
       on = v;
@@ -460,13 +480,32 @@
     });
   });
 
+  // ---------- Phone menu: the round button opens the nav as a full page ----------
+  const burger = document.querySelector(".burger");
+  function setNav(open) {
+    body.classList.toggle("nav-open", open);
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+  burger.addEventListener("click", () => setNav(!body.classList.contains("nav-open")));
+  document.querySelector(".nav").addEventListener("click", (e) => { if (e.target.closest("a")) setNav(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") setNav(false); });
+  phone.addEventListener("change", () => setNav(false));
+
   // ---------- Fit: front card sits where Figma puts it (bottom at 812 of 1024) ----------
   function fit() {
-    const mobile = innerWidth < 760;
-    const topMin = mobile ? 150 : 96;
-    const frontBottom = Math.min(innerHeight * (812 / 1024), innerHeight - (mobile ? 90 : 100));
-    const u = Math.min(1, (frontBottom - topMin) / STACK_H, (innerWidth - 32) / 559);
-    const top = frontBottom - STACK_H * u;
+    let u, top, depth = 370; // depth: how far the back card sits above the front one
+    if (phone.matches) {
+      const room = document.querySelector(".filter").offsetTop - 20 - 100; // from under the logo to above the bottom bar
+      u = Math.min((innerWidth - 32) / 559, room / (370 + CARD_H), 1);
+      depth = Math.min(620, room / u - CARD_H);
+      top = 100 + (room - (depth + CARD_H) * u) / 2;
+    } else {
+      const frontBottom = Math.min(innerHeight * (812 / 1024), innerHeight - 100);
+      u = Math.min(1, (frontBottom - 96) / (depth + CARD_H), (innerWidth - 32) / 559);
+      top = frontBottom - (depth + CARD_H) * u;
+    }
+    SPREAD.forEach((v, i) => { Q[i] = v * depth; });
     stack.style.top = `${top.toFixed(1)}px`;
     stack.style.transform = `scale(${u.toFixed(4)})`;
     leaveDy = Math.max(299.75 * KH * 1.2, ((innerHeight + 4 - top) / u - Q[0]) / GONE);
@@ -528,7 +567,7 @@
     }
   }
 
-  // ---------- GRID / LIST ----------
+  // ---------- CARD / LIST ----------
   const opts = [...document.querySelectorAll(".toggle .opt")];
   opts.forEach((o) => o.addEventListener("click", () => {
     const v = o.dataset.view === "list";
