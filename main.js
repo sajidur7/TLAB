@@ -9,11 +9,12 @@
 
   // ---------- Products (edit this list to add more) ----------
   const products = [
-    { name: "Stashbar", color: "#E4F222", logo: "stashbar.svg" },
-    { name: "Product 02", color: "#141414" },
-    { name: "Product 03", color: "#838383" },
-    { name: "Product 04", color: "#D9D9D9" },
+    { name: "Stashbar", color: "#E4F222", logo: "stashbar.svg", logoSmall: "stashbar-small.svg" },
+    { name: "Droplet", color: "#141414" },
+    { name: "Unscroll", color: "#838383" },
+    { name: "Swatchly", color: "#D9D9D9" },
   ];
+  const listOrder = [1, 0, 2, 3]; // order of the names in the List view (Figma: Droplet, Stashbar, Unscroll, Swatchly)
   // The button starts with the count from Figma frame 15 (07); picking a menu row shows that row's count.
 
   // ---------- Helpers ----------
@@ -210,6 +211,119 @@
     goo(reduced ? 0 : smooth(3.4, 8.5, wm.vel), false);
   }
 
+  // ---------- List view (motion from the reference: looping list, 0.5s glide per scroll, 97% while moving) ----------
+  const list = (() => {
+    const box = document.querySelector(".names"), zoom = box.querySelector(".names-zoom"), track = box.querySelector(".names-track");
+    const preview = document.querySelector(".preview");
+    const n = listOrder.length, GLIDE = 0.5, COPIES = 6;
+    let on = false, u = 1, pitch = 161, offset = 0;
+    let y = 0, from = 0, to = 0, t = GLIDE; // scroll position and the running glide
+    let scale = 1, hovered = null, active = 0, cardY = null, mouse = null, dirty = false;
+
+    const names = [];
+    for (let i = 0; i < n * COPIES; i++) {
+      const el = document.createElement("div"), p = listOrder[i % n];
+      el.className = "name";
+      el._p = p;
+      el.innerHTML = `<span>${products[p].name}</span>`;
+      if (i < n) { el.tabIndex = 0; el.setAttribute("role", "button"); } else el.setAttribute("aria-hidden", "true");
+      el.addEventListener("focus", () => { if (el.matches(":focus-visible")) { glide(y + mod(i * pitch - y, n * pitch)); hover(el); } });
+      el.addEventListener("blur", () => hover(null));
+      track.appendChild(el);
+      names.push(el);
+    }
+    const previews = products.map((p) => {
+      const el = document.createElement("div");
+      el.className = "preview-card";
+      el.style.background = p.color;
+      if (p.logo) el.innerHTML = `<img src="${p.logoSmall || p.logo}" alt="">`;
+      preview.appendChild(el);
+      return el;
+    });
+
+    // The last name you pointed at stays dark; its card only shows while you are on it.
+    function hover(el) {
+      if (el === hovered) return;
+      if (!hovered) cardY = null; // appear in place instead of sliding in from the last spot
+      hovered = el;
+      if (el) active = el._p;
+      paint();
+    }
+    function paint() {
+      names.forEach((e) => e.classList.toggle("on", e._p === active));
+      previews.forEach((e, i) => e.classList.toggle("on", !!hovered && i === hovered._p));
+    }
+    function glide(target) { from = y; to = target; t = reduced ? GLIDE : 0; if (reduced) y = to; dirty = true; }
+
+    function layout() {
+      u = clamp(innerWidth / 1440, 52 / 100, 1);
+      const cycles = y / pitch;
+      pitch = 161 * u;
+      y = to = cycles * pitch; t = GLIDE;
+      offset = 87 - (pitch - 71 * u) / 2; // first name's caps start 87px into the list box (y 235)
+      document.documentElement.style.setProperty("--u", u.toFixed(4));
+      cardY = null; dirty = true;
+    }
+
+    function tick(dt) {
+      if (!on) return;
+      const moving = t < GLIDE;
+      if (moving) { t = Math.min(GLIDE, t + dt); y = to + (from - to) * Math.pow(1 - t / GLIDE, 4); dirty = true; }
+      const goal = moving && !reduced ? 0.97 : 1;
+      if (scale !== goal) {
+        scale += (goal - scale) * (1 - Math.exp(-dt * (moving ? 25 : 8)));
+        if (Math.abs(scale - goal) < 0.0002) scale = goal;
+        zoom.style.transform = scale === 1 ? "none" : `scale(${scale.toFixed(4)})`;
+        dirty = true;
+      }
+      if (dirty) {
+        // the first copy sits at its natural place when y is 0; one is always kept above it
+        const cycle = n * pitch, m = mod(y, cycle);
+        track.style.transform = `translate3d(0,${(offset - m).toFixed(2)}px,0)`;
+        for (let i = 0; i < n; i++) put(names[names.length - n + i], "transform", `translate3d(0,${(-COPIES * cycle).toFixed(2)}px,0)`);
+        if (mouse) { const hit = document.elementFromPoint(mouse.x, mouse.y); hover(hit && hit.closest(".name")); }
+        dirty = false;
+      }
+      if (hovered) {
+        const r = hovered.getBoundingClientRect();
+        const goalY = clamp(r.top + r.height / 2 + 0.5 * u - 100 * u, 111, Math.max(111, innerHeight - 30 - 200 * u));
+        cardY = cardY == null || reduced ? goalY : cardY + (goalY - cardY) * (1 - Math.exp(-dt * 12));
+        preview.style.transform = `translate3d(0,${cardY.toFixed(2)}px,0) scale(${u.toFixed(4)})`;
+      }
+    }
+
+    addEventListener("pointermove", (e) => { if (on && e.pointerType !== "touch") { mouse = { x: e.clientX, y: e.clientY }; dirty = true; } });
+    document.documentElement.addEventListener("pointerleave", () => { mouse = null; hover(null); });
+
+    let ty = null;
+    box.addEventListener("touchstart", (e) => {
+      ty = e.touches[0].clientY; mouse = null;
+      const el = e.target.closest(".name"); if (el) { active = el._p; paint(); }
+    }, { passive: true });
+    box.addEventListener("touchmove", (e) => {
+      if (ty == null) return;
+      e.preventDefault();
+      const c = e.touches[0].clientY; glide(to - (c - ty) * 1.6); ty = c;
+    }, { passive: false });
+    box.addEventListener("touchend", () => { ty = null; });
+
+    function show(v) {
+      on = v;
+      box.setAttribute("aria-hidden", String(!v));
+      hover(null); mouse = null; dirty = true;
+      if (v && !reduced) {
+        tick(0);
+        const vis = names.map((el) => [el, el.getBoundingClientRect().top]).filter(([, top]) => top > 0 && top < innerHeight).sort((a, b) => a[1] - b[1]);
+        vis.forEach(([el], i) => el.firstChild.animate(
+          [{ transform: "translate3d(0,48px,0)", opacity: 0 }, { transform: "none", opacity: 1 }],
+          { duration: 700, delay: i * 45, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+      }
+    }
+    addEventListener("resize", layout);
+    layout(); paint();
+    return { get on() { return on; }, get pos() { return y / pitch; }, get pitch() { return pitch; }, tick, show, by: (d) => glide(to + d) };
+  })();
+
   // ---------- Frame loop ----------
   let last = performance.now();
   let introGoo = null; // { t0, ms, fn } while the intro drives the goo
@@ -218,6 +332,7 @@
     last = now;
     if (auto && now >= autoNext) { autoNext = now + 1500; want += 1; }
     stepTick(dt);
+    list.tick(dt);
     const base = S - steps.reduce((a, st) => a + st.dir, 0);
     const p = base + steps.reduce((a, st) => a + st.dir * step(st, 0, T.settle), 0);
     if (introGoo) {
@@ -226,7 +341,9 @@
       if (x >= 1) introGoo = null;
       wm.pPrev = p;
     } else {
-      wordmarkTick(dt, p);
+      const pos = list.on ? list.pos : p;
+      if (wm.list !== list.on) { wm.list = list.on; wm.pPrev = pos; } // switching views is not a scroll
+      wordmarkTick(dt, pos);
     }
     if (dealt) render(base);
     requestAnimationFrame(frame);
@@ -243,6 +360,7 @@
     const s = -e.deltaY * unit;
     const now = performance.now();
     if (!s) return;
+    if (list.on) { list.by(-s * 0.85); return; }
     if (e.deltaMode === 1 || (Math.abs(e.deltaY) >= 100 && (e.deltaY % 100 === 0 || e.deltaY % 120 === 0))) {
       lastWheel = now;
       queueStep(Math.sign(s)); // a mouse wheel notch is one card
@@ -263,6 +381,12 @@
         e.preventDefault();
         rs[(i + (e.key === "ArrowDown" ? 1 : rs.length - 1)) % rs.length].focus();
       }
+      return;
+    }
+    if (e.key === " " && e.target instanceof Element && e.target.closest("button")) return;
+    if (list.on) {
+      const d = e.key === "ArrowDown" || e.key === " " ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (d) { e.preventDefault(); list.by(d * list.pitch); }
       return;
     }
     if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); userInput(); queueStep(1); }
@@ -338,9 +462,15 @@
     if (dealt) return;
     dealt = true;
     render(S);
+    dealCards();
+    auto = !reduced;
+    autoNext = performance.now() + 1500;
+  }
+
+  function dealCards() {
     if (!reduced) {
       for (let t = 0; t < SLOTS; t++) {
-        cards[t].querySelector(".lift").animate(
+        cards[mod(S + t, N)].querySelector(".lift").animate(
           [
             { transform: "translate3d(0,60px,0) scale(.97)", opacity: 0 },
             { transform: "none", opacity: 1 },
@@ -349,9 +479,19 @@
         );
       }
     }
-    auto = !reduced;
-    autoNext = performance.now() + 1500;
   }
+
+  // ---------- GRID / LIST ----------
+  const opts = [...document.querySelectorAll(".toggle .opt")];
+  opts.forEach((o) => o.addEventListener("click", () => {
+    const v = o.dataset.view === "list";
+    if (v === list.on) return;
+    opts.forEach((b) => b.setAttribute("aria-pressed", String(b === o)));
+    userInput();
+    body.classList.toggle("list-on", v);
+    list.show(v);
+    if (!v) dealCards();
+  }));
 
   let skipped = false;
   function finish() {

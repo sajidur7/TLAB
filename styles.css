@@ -77,19 +77,22 @@ a { color: inherit; text-decoration: none; }
   transition-delay: calc(var(--d) * 20ms);
 }
 
-/* GRID / LIST toggle (Figma frame 4: 164 × 40 at 40,30; display only for now) */
+/* GRID / LIST toggle (Figma 52:1443): 204 × 61, right edge at x 1400. The white pill slides to the chosen side. */
 .toggle {
-  position: absolute; right: 0; top: 0; /* Figma 28:1151: 204 × 61, fully rounded, right edge at x 1400 */
+  position: absolute; right: 0; top: 0;
   display: flex; padding: 2px; background: var(--ink); border-radius: 100px;
-  pointer-events: none;
 }
+.toggle::before {
+  content: ""; position: absolute; left: 2px; top: 2px; width: 100px; height: 57px; border-radius: 100px;
+  background: var(--light); transition: transform 0.42s var(--ease-out), background-color 0.42s;
+}
+.list-on .toggle::before { transform: translateX(100px); background: #fff; }
 .toggle .opt {
-  width: 100px; height: 57px; border-radius: 100px;
+  position: relative; width: 100px; height: 57px; border-radius: 100px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 15px; color: var(--light);
+  font-size: 15px; font-weight: 500; color: var(--light); transition: color 0.2s;
 }
-.toggle .opt { font-weight: 500; }            /* LIST: Geist Medium */
-.toggle .opt.on { background: var(--light); color: var(--ink); font-weight: 600; } /* GRID: Geist SemiBold */
+.toggle .opt[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
 
 /* Nav: left column at x 40 / top 30 (Figma frame 14), 12px rows 26px apart, 15px text.
    The sparkle sits after the word. Active: Semibold, orange, 8px gap. Others: Regular, sparkle in the page colour, 6px gap. */
@@ -151,6 +154,47 @@ a { color: inherit; text-decoration: none; }
   display: grid; place-items: center;
 }
 .card .logo-img { width: 328.8px; height: 60px; display: block; pointer-events: none; }
+
+/* ---------- List view ---------- */
+.stage { transition: opacity 0.4s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s; }
+.list-on .stage {
+  opacity: 0; visibility: hidden; transform: scale(0.97);
+  transition: opacity 0.25s ease, transform 0.42s var(--ease-out), visibility 0s linear 0.42s;
+}
+/* --u scales the whole list below 1440 wide (set in main.js). Names fade out before they reach the logo and the button. */
+.names {
+  position: fixed; left: 0; right: 0; top: 148px; bottom: 148px; z-index: 1;
+  overflow: clip; touch-action: none; opacity: 0; visibility: hidden;
+  -webkit-mask: linear-gradient(transparent, #000 82px, #000 calc(100% - 84px), transparent);
+  mask: linear-gradient(transparent, #000 82px, #000 calc(100% - 84px), transparent);
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+}
+.list-on .names { opacity: 1; visibility: visible; transition: opacity 0.22s ease, visibility 0s; }
+.names-zoom { position: absolute; inset: 0; }
+.names-track { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; will-change: transform; }
+/* 100px Geist Mono, 71px cap height, 90px gap (161px from name to name) */
+.name {
+  display: flex; align-items: center; flex: none; height: calc(161px * var(--u, 1)); cursor: pointer;
+  font-family: var(--mono); font-size: calc(100px * var(--u, 1)); font-weight: 400; line-height: 1;
+  text-transform: uppercase; white-space: nowrap; color: var(--muted);
+  user-select: none; -webkit-user-select: none; outline: none;
+  transition: color 0.22s, font-weight 0.42s var(--ease-out);
+}
+.name span { display: block; text-box: trim-both cap alphabetic; }
+.name.on { color: var(--ink); font-weight: 600; }
+.name:focus-visible span { outline: 2px solid var(--accent); outline-offset: 12px; }
+
+.preview {
+  position: fixed; right: 42px; top: 0; width: 365px; height: 200px; z-index: 2;
+  pointer-events: none; transform-origin: 100% 0; will-change: transform;
+}
+.preview-card {
+  position: absolute; inset: 0; border-radius: 20px; display: grid; place-items: center;
+  opacity: 0; transform: scale(0.96); transform-origin: 100% 50%;
+  transition: opacity 0.22s, transform 0.42s var(--ease-out);
+}
+.preview-card img { width: 212.7px; height: 40px; display: block; }
+.list-on .preview-card.on { opacity: 1; transform: none; }
 
 /* ---------- Filter button: 210 × 61, fully rounded, bottom 30, 20px side padding ---------- */
 .filter {
@@ -237,6 +281,8 @@ a { color: inherit; text-decoration: none; }
   .nav a { font-size: 12px; }
   .filter { bottom: 24px; }
   .menu { bottom: 97px; }
+  .names { top: 180px; bottom: 110px; }
+  .preview { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
