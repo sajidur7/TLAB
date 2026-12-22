@@ -324,6 +324,51 @@
     return { get on() { return on; }, get pos() { return y / pitch; }, get pitch() { return pitch; }, tick, show, by: (d) => glide(to + d) };
   })();
 
+  // ---------- Mouse follower ----------
+  const cursorTick = (() => {
+    const el = document.querySelector(".cursor"), swing = el.querySelector(".cursor-swing"), tip = el.querySelector(".cursor-tip .t");
+    if (reduced || !matchMedia("(hover: hover) and (pointer: fine)").matches) return () => {};
+    const at = { x: 0, y: 0 }, pos = { x: 0, y: 0 }, lag = { x: 0, y: 0 }, v = { x: 0, y: 0 };
+    let inside = false, rot = 0, nextLook = 0, quietUntil = 0;
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      at.x = e.clientX; at.y = e.clientY;
+      if (!inside) { // appear under the pointer, not flying in from the old spot
+        inside = true; pos.x = lag.x = at.x; pos.y = lag.y = at.y; v.x = v.y = 0;
+        el.classList.add("in");
+      }
+      nextLook = 0;
+    }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", () => { inside = false; el.classList.remove("in"); });
+    addEventListener("wheel", () => { quietUntil = performance.now() + 160; nextLook = 0; }, { passive: true }); // the name hides while scrolling
+
+    // What is under the pointer. Also checked while the mouse rests, because the cards and names move by themselves.
+    function look(now) {
+      const hit = document.elementFromPoint(at.x, at.y);
+      const target = hit && hit.closest("a, button, .card, .name"), card = target && target.closest(".card");
+      const named = !!card && now >= quietUntil;
+      if (named) tip.textContent = card.getAttribute("aria-label");
+      el.classList.toggle("over", !!target);
+      el.classList.toggle("light", !!target && target.matches(".filter, .menu-close"));
+      el.classList.toggle("tip", named);
+      el.classList.toggle("left", at.x > innerWidth - 260);
+    }
+
+    return (dt, now) => {
+      if (!inside) return;
+      if (now >= nextLook) { nextLook = now + 100; look(now); }
+      const f = dt * 60, k = 1 - Math.pow(0.84, f), damp = Math.pow(0.72, f);
+      for (const a of ["x", "y"]) {
+        pos[a] += (at[a] - pos[a]) * k;
+        v[a] = (v[a] + (pos[a] - lag[a]) * 0.06 * f) * damp; // the name pill swings a little behind the ring
+        lag[a] += v[a] * f;
+      }
+      rot += (clamp(v.x * 0.5, -3, 3) - rot) * Math.min(1, 0.9 * f);
+      el.style.transform = `translate3d(${pos.x.toFixed(2)}px,${pos.y.toFixed(2)}px,0)`;
+      swing.style.transform = `translate3d(${(lag.x - pos.x).toFixed(2)}px,${(lag.y - pos.y).toFixed(2)}px,0) rotate(${rot.toFixed(2)}deg)`;
+    };
+  })();
+
   // ---------- Frame loop ----------
   let last = performance.now();
   let introGoo = null; // { t0, ms, fn } while the intro drives the goo
@@ -333,6 +378,7 @@
     if (auto && now >= autoNext) { autoNext = now + 1500; want += 1; }
     stepTick(dt);
     list.tick(dt);
+    cursorTick(dt, now);
     const base = S - steps.reduce((a, st) => a + st.dir, 0);
     const p = base + steps.reduce((a, st) => a + st.dir * step(st, 0, T.settle), 0);
     if (introGoo) {
